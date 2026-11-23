@@ -229,33 +229,25 @@
         <span data-i18n="projects_heading"></span>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <article class="card card-border card-noir bg-base-200 border-base-content/20 p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-accent/50 transition-colors">
+        <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em]">
+          <span class="text-accent">01</span>
+          <span class="text-base-content/50" data-i18n="proj1_status"></span>
+        </div>
 
-        <article class="card card-border card-noir bg-base-200 border-base-content/20 p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-accent/50 transition-colors">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em]">
-              <span class="text-accent">01</span>
-              <span class="text-base-content/50" data-i18n="proj1_status"></span>
-            </div>
-
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div class="space-y-4 max-w-2xl">
             <h3 class="font-display text-2xl sm:text-3xl uppercase tracking-wide text-base-content" data-i18n="proj1_title"></h3>
             <p class="text-sm text-base-content/75 leading-relaxed" data-i18n="proj1_desc"></p>
           </div>
-        </article>
 
-        <article class="card card-border card-noir bg-base-200 border-base-content/20 p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-accent/50 transition-colors">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em]">
-              <span class="text-accent">02</span>
-              <span class="text-base-content/50" data-i18n="proj2_status"></span>
-            </div>
-
-            <h3 class="font-display text-2xl sm:text-3xl uppercase tracking-wide text-base-content" data-i18n="proj2_title"></h3>
-            <p class="text-sm text-base-content/75 leading-relaxed" data-i18n="proj2_desc"></p>
-          </div>
-        </article>
-
-      </div>
+          <a href="https://sourcecraft.dev/drag311/miminet?rev=feat%2Fai-pipeline" target="_blank" rel="noopener noreferrer"
+             class="btn btn-metal px-6 font-mono text-xs uppercase tracking-[0.2em] shrink-0 self-start md:self-end">
+            <span>SourceCraft</span>
+            <span>↗</span>
+          </a>
+        </div>
+      </article>
     </section>
 
     <section id="contacts" class="space-y-10 scroll-mt-24">
