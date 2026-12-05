@@ -101,7 +101,7 @@ const I18N = {
     coverLine: () =>
       `Так. Ты этого не ${g("видел", "видела", "видел(а)")}. Завинчиваю намертво.`,
     coverPlateText: "⛔ НИЧЕГО НЕ ПРОИСХОДИТ",
-    btnSecret: "† ЗАПУСТИТЬ /magic",
+    btnSecret: "ЗАПУСТИТЬ /magic",
     secretRevealedLine: (n) =>
       `Серьёзно? Все четыре винта? Ладно, ${n}, только НЕ трогай её.`,
     slotLostText: "SIGNAL LOST // ESCAPED CONTAINER",
@@ -161,7 +161,7 @@ const I18N = {
     keyAccepted: (login) => `КЛЮЧ ПРИНЯТ // @${login}`,
     forgotKeyBtn: "Забыли ключ?",
     keyHintKicker: "СИСТЕМА // ПОДСКАЗКА",
-    keyHintText: "Ключ — это ты, булочка...... а зачем авторизация через Яндекс была?",
+    keyHintText: "Ключ — это ты... Не просто так же в самом начале был вход через Яндекс ID.",
     sfxFightLine: "Эй! Я вообще-то старался озвучивать. Включаю обратно!",
     contextLine: (n) => `Правый клик, ${n}? Подсматривать в исходный код неспортивно!`,
     copyLine: (n) => `Зачем ты копируешь мой текст, ${n}? На цитаты?`,
@@ -203,7 +203,7 @@ const I18N = {
       "Uh-oh. The layout couldn't hold it. Please stop clicking before everything falls apart.",
     coverLine: () => "Okay. You didn't see that. Bolting it down.",
     coverPlateText: "⛔ NOTHING TO SEE HERE",
-    btnSecret: "† LAUNCH /magic",
+    btnSecret: "LAUNCH /magic",
     secretRevealedLine: (n) =>
       `Seriously? All four bolts? Alright ${n}, whatever you do, DON'T touch it.`,
     slotLostText: "SIGNAL LOST // ESCAPED CONTAINER",
@@ -260,7 +260,7 @@ const I18N = {
     keyAccepted: (login) => `KEY ACCEPTED // @${login}`,
     forgotKeyBtn: "Forgot your key?",
     keyHintKicker: "SYSTEM // HINT",
-    keyHintText: "The key is you, cutie...... why else did you think we had Yandex sign-in?",
+    keyHintText: "You're the key... You didn't sign in with Yandex ID at the start for nothing.",
     sfxFightLine: "Hey! I worked hard on those sound effects. Turning them back on!",
     contextLine: (n) => `Right-clicking, ${n}? Peeking at the source code is cheating!`,
     copyLine: (n) => `Copying my monologue, ${n}? Flattering.`,
