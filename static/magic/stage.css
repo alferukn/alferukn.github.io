@@ -439,7 +439,7 @@ body.magic-page::before {
   cursor: pointer;
   font: inherit;
   transition: color 0.15s, background 0.15s;
-  animation: micro-shiver 2.2s ease-in-out infinite;
+  animation: micro-shiver 0.9s ease-in-out infinite;
 }
 
 .word-trap:hover {
