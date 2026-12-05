@@ -124,6 +124,28 @@ class TestMagicRoutes(unittest.TestCase):
         self.assertIn("MRCHIX-404-", payload["clearance_code"])
         self.assertIn("ты победила", payload["verdict"]["summary_ru"])
 
+    def test_portal_requires_auth_and_unlock(self):
+        # Без входа — редирект на /magic
+        r_anon = self.client.get("/magic/portal")
+        self.assertEqual(r_anon.status_code, 302)
+
+        # Залогинен, но квест ещё не пройден — редирект на /magic
+        self.client.get("/auth/dev-login")
+        r_locked = self.client.get("/magic/portal")
+        self.assertEqual(r_locked.status_code, 302)
+
+        # После завершения квеста портал открывается
+        self.client.post("/api/magic/complete", json={"telemetry": {}})
+        r_open = self.client.get("/magic/portal")
+        self.assertEqual(r_open.status_code, 200)
+        self.assertIn(b"portal_scene.js", r_open.data)
+
+        # Dev-обход ?portal=1 открывает портал сразу при DEV_MOCK_AUTH=1
+        self.client.get("/auth/logout")
+        r_dev = self.client.get("/auth/dev-login?portal=1", follow_redirects=True)
+        self.assertEqual(r_dev.status_code, 200)
+        self.assertIn(b"portal-canvas", r_dev.data)
+
 
 if __name__ == "__main__":
     unittest.main()

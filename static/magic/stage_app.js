@@ -26,6 +26,7 @@ let lastExitAlertAt = 0;
 let attemptedUnloadAt = 0;
 let typeTimer = null;
 let finaleReport = null;
+let pendingCompletePromise = null;
 let sliderRollRaf = null;
 let chaseStep = 0;
 let runStartedAt = performance.now();
@@ -185,6 +186,7 @@ const I18N = {
     statTime: "Время",
     statBroken: "Сломано",
     btnReplay: "Пройти заново",
+    btnPortal: "Активировать магию",
     btnHome: "В архив",
     btnLogout: "Выйти из аккаунта",
   },
@@ -284,6 +286,7 @@ const I18N = {
     statTime: "Time",
     statBroken: "Broken",
     btnReplay: "Play Again",
+    btnPortal: "Enter Portal",
     btnHome: "Back to Archive",
     btnLogout: "Sign Out",
   },
@@ -2038,7 +2041,12 @@ async function completePuzzle() {
     .catch((err) => {
       console.error("complete error:", err);
       return null;
+    })
+    .finally(() => {
+      pendingCompletePromise = null;
     });
+
+  pendingCompletePromise = fetchPromise;
 
   const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -2081,6 +2089,8 @@ function renderFinaleCard() {
   document.title = d.pageTitleUnlocked;
   document.getElementById("finale-kicker").textContent = d.finaleKicker;
   document.getElementById("btn-replay-label").textContent = d.btnReplay;
+  const portalLbl = document.getElementById("btn-portal-label");
+  if (portalLbl) portalLbl.textContent = d.btnPortal;
   document.getElementById("btn-home-label").textContent = d.btnHome;
   const logoutLbl = document.getElementById("btn-logout-label");
   if (logoutLbl) logoutLbl.textContent = d.btnLogout;
@@ -2331,6 +2341,17 @@ function syncLangButtons() {
   });
 }
 
+const portalBtn = document.getElementById("btn-portal");
+if (portalBtn) {
+  portalBtn.addEventListener("click", async (e) => {
+    if (pendingCompletePromise) {
+      e.preventDefault();
+      await pendingCompletePromise;
+      window.location.href = portalBtn.getAttribute("href") || "/magic/portal";
+    }
+  });
+}
+
 document.getElementById("btn-replay").addEventListener("click", async () => {
   runCleanups();
   removeHeaderTrap();
@@ -2366,6 +2387,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   contextTrappedOnce = false;
   attemptedUnloadAt = 0;
   finaleReport = null;
+  pendingCompletePromise = null;
   runStartedAt = performance.now();
 
   try { await fetch("/api/magic/init?reset=1"); } catch {}

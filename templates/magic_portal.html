@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="noir-metal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>✦ PORTAL // MRChix</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='magic/portal.css') }}" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body class="portal-page bg-base-100 text-base-content min-h-screen antialiased">
+
+  <canvas id="portal-canvas"></canvas>
+  <div id="virtual-shards-layer" aria-hidden="true"></div>
+  <div class="portal-corners" aria-hidden="true"></div>
+
+  <!-- Top-Left Identity & Node Counter -->
+  <div class="portal-top-tag">
+    <span class="status status-primary animate-pulse"></span>
+    <span>{{ user.display_name }}</span>
+    <span class="opacity-30">//</span>
+    <span id="portal-nodes-count" class="text-accent">УЗЛОВ: 1</span>
+  </div>
+
+  <!-- Top-Right Navigation & Audio/Lang -->
+  <div class="portal-top-right">
+    <button type="button" id="portal-audio-toggle" class="portal-pill">SFX: ON</button>
+    <div class="portal-mode-group">
+      <button type="button" data-lang-btn="ru" class="portal-mode-btn">RU</button>
+      <button type="button" data-lang-btn="en" class="portal-mode-btn">EN</button>
+    </div>
+    <a href="/magic" id="btn-portal-quest" class="portal-pill">Назад к /magic</a>
+    <a href="/" id="btn-portal-home" class="portal-pill">В архив</a>
+  </div>
+
+  <!-- Contextual Hint / Stacked Tab Warning -->
+  <div id="portal-hint" class="portal-hint hidden" role="status" aria-live="polite"></div>
+
+  <!-- Minimalist Bottom Control Dock -->
+  <nav class="portal-hud" aria-label="Portal Controls">
+    <button type="button" id="btn-spawn-window" class="btn btn-metal-primary btn-sm font-mono text-[11px] uppercase tracking-[0.16em] px-4">
+      <span id="btn-spawn-label">+ Новое окно</span>
+    </button>
+
+    <div class="portal-mode-group portal-hud-extra">
+      <button type="button" data-portal-mode="core" class="portal-mode-btn active">Сфера</button>
+      <button type="button" data-portal-mode="prism" class="portal-mode-btn">Кристалл</button>
+      <button type="button" data-portal-mode="swarm" class="portal-mode-btn">Рой</button>
+    </div>
+  </nav>
+
+  <script type="module" src="{{ url_for('static', filename='magic/portal_scene.js') }}"></script>
+</body>
+</html>

@@ -148,4 +148,7 @@ def dev_login():
         "sex": _normalize_sex(request.args.get("sex")),
     }
     session["magic_started_at"] = time.time()
+    if request.args.get("portal") == "1":
+        session["magic_unlocked"] = True
+        return redirect("/magic/portal")
     return redirect("/magic")

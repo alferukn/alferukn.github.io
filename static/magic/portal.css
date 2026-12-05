@@ -1,0 +1,257 @@
+/* ─── portal.css ────────────────────────────────────────────────────
+   Noir-metal multi-window 3D portal illusion styles.
+*/
+
+.hidden {
+  display: none !important;
+}
+
+body.portal-page {
+  margin: 0;
+  overflow: hidden;
+  background-color: #040505;
+  background-image: radial-gradient(circle at 50% 48%, rgba(59, 92, 77, 0.14), transparent 72%);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body.portal-page::before {
+  display: none !important;
+}
+
+#portal-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  display: block;
+}
+
+/* ── Subtle Corner Frame Brackets ───────────────────────────────── */
+.portal-corners {
+  position: fixed;
+  inset: 14px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.portal-corners::before,
+.portal-corners::after {
+  content: "";
+  position: fixed;
+  width: 16px;
+  height: 16px;
+  border-color: rgba(143, 163, 153, 0.25);
+  border-style: solid;
+}
+
+.portal-corners::before {
+  top: 14px;
+  left: 14px;
+  border-width: 1px 0 0 1px;
+}
+
+.portal-corners::after {
+  bottom: 14px;
+  right: 14px;
+  border-width: 0 1px 1px 0;
+}
+
+/* ── Top-Left Identity Tag ──────────────────────────────────────── */
+.portal-top-tag {
+  position: fixed;
+  top: 16px;
+  left: 18px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid rgba(212, 220, 215, 0.16);
+  background: rgba(6, 9, 8, 0.78);
+  backdrop-filter: blur(8px);
+  padding: 0.34rem 0.7rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(212, 220, 215, 0.82);
+}
+
+.portal-top-right {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.portal-pill {
+  border: 1px solid rgba(212, 220, 215, 0.2);
+  background: rgba(9, 12, 11, 0.84);
+  backdrop-filter: blur(8px);
+  color: rgba(212, 220, 215, 0.8);
+  padding: 0.32rem 0.6rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.portal-pill:hover {
+  border-color: #8fa399;
+  color: #ffffff;
+}
+
+.portal-pill.active {
+  background: rgba(59, 92, 77, 0.45);
+  border-color: #9be6c3;
+  color: #e6eee9;
+}
+
+/* ── Top Hint & Alert Pill ──────────────────────────────────────── */
+.portal-hint {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  max-width: min(90vw, 520px);
+  border: 1px solid rgba(143, 163, 153, 0.35);
+  background: rgba(8, 12, 10, 0.86);
+  backdrop-filter: blur(8px);
+  color: rgba(212, 220, 215, 0.85);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding: 0.5rem 0.95rem;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.portal-hint.warn {
+  border-color: rgba(201, 104, 104, 0.75);
+  background: rgba(20, 10, 10, 0.92);
+  color: #f2e4e4;
+}
+
+/* ── Bottom Control Dock ────────────────────────────────────────── */
+.portal-hud {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: calc(100vw - 24px);
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(212, 220, 215, 0.2);
+  background: rgba(7, 10, 9, 0.82);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75);
+}
+
+.portal-mode-group {
+  display: inline-flex;
+  border: 1px solid rgba(212, 220, 215, 0.2);
+  background: rgba(4, 5, 5, 0.9);
+}
+
+.portal-mode-btn {
+  border: none;
+  border-right: 1px solid rgba(212, 220, 215, 0.14);
+  background: transparent;
+  color: rgba(212, 220, 215, 0.65);
+  padding: 0.36rem 0.62rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+
+.portal-mode-btn:last-child {
+  border-right: none;
+}
+
+.portal-mode-btn:hover {
+  color: #ffffff;
+}
+
+.portal-mode-btn.active {
+  background: #3b5c4d;
+  color: #e6eee9;
+}
+
+body.is-child-window .portal-top-tag,
+body.is-child-window .portal-top-right,
+body.is-child-window .portal-hud-extra {
+  display: none !important;
+}
+
+body.is-child-window .portal-hud {
+  bottom: 10px;
+  padding: 0.35rem 0.5rem;
+}
+
+/* ── Mobile Virtual Draggable Shards ────────────────────────────── */
+#virtual-shards-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.virtual-shard {
+  position: fixed;
+  pointer-events: auto;
+  border: 1px solid rgba(155, 230, 195, 0.45);
+  background: radial-gradient(circle at center, transparent 42%, rgba(12, 22, 18, 0.28) 100%);
+  box-shadow: 0 0 28px rgba(59, 92, 77, 0.24), inset 0 0 22px rgba(59, 92, 77, 0.14);
+  touch-action: none;
+}
+
+.virtual-shard-bar {
+  height: 26px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(143, 163, 153, 0.26);
+  background: rgba(8, 12, 10, 0.85);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  color: #8fa399;
+  cursor: grab;
+}
+
+.virtual-shard-bar:active {
+  cursor: grabbing;
+}
+
+.virtual-shard-close {
+  border: none;
+  background: transparent;
+  color: rgba(212, 220, 215, 0.65);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.virtual-shard-close:hover {
+  color: #f2e4e4;
+}
