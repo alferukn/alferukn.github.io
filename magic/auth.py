@@ -44,6 +44,14 @@ def _build_avatar_url(info):
     return None
 
 
+def _normalize_sex(raw_sex):
+    if isinstance(raw_sex, str):
+        norm = raw_sex.strip().lower()
+        if norm in ("male", "female"):
+            return norm
+    return None
+
+
 @auth_bp.get("/auth/yandex")
 def yandex_login():
     client_id = current_app.config.get("YANDEX_CLIENT_ID")
@@ -114,6 +122,7 @@ def yandex_callback():
         "display_name": info.get("display_name") or real_name or login,
         "real_name": real_name,
         "avatar_url": _build_avatar_url(info),
+        "sex": _normalize_sex(info.get("sex")),
     }
     session["magic_started_at"] = time.time()
     return redirect("/magic")
@@ -136,6 +145,7 @@ def dev_login():
         "display_name": "Test Operator",
         "real_name": "Test Operator",
         "avatar_url": None,
+        "sex": _normalize_sex(request.args.get("sex")),
     }
     session["magic_started_at"] = time.time()
     return redirect("/magic")

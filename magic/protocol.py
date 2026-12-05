@@ -21,6 +21,22 @@ def _safe_float(value: Any, minimum: float = 0.0, maximum: float = 36000.0) -> f
     return max(minimum, min(maximum, f))
 
 
+def _normalize_sex(value: Any) -> str | None:
+    if isinstance(value, str):
+        norm = value.strip().lower()
+        if norm in ("male", "female"):
+            return norm
+    return None
+
+
+def _gender(sex: str | None, male: str, female: str, neutral: str) -> str:
+    if sex == "male":
+        return male
+    if sex == "female":
+        return female
+    return neutral
+
+
 def generate_session_meta(user: dict) -> dict[str, Any]:
     """Return safe user profile and deterministic session signature."""
     uid = str(user.get("id", "unknown"))
@@ -31,6 +47,7 @@ def generate_session_meta(user: dict) -> dict[str, Any]:
             "login": user.get("login") or "operator",
             "display_name": user.get("display_name") or user.get("login") or "Operator",
             "avatar_url": user.get("avatar_url"),
+            "sex": _normalize_sex(user.get("sex")),
         },
         "signature": digest[:12].upper(),
     }
@@ -61,32 +78,62 @@ def build_completion_report(
     escape_total = exit_attempts + back_attempts
     name = user.get("display_name") or user.get("login") or "Operator"
     login = user.get("login") or "operator"
+    sex = _normalize_sex(user.get("sex"))
+
+    won_ru = _gender(sex, "победил", "победила", "победил(а)")
+    closed_ru = _gender(sex, "закрыл", "закрыла", "закрыл(а)")
+    closing_ru = (
+        f"Ладно, {name}, ты {won_ru}. Магия всё-таки была — "
+        f"спасибо, что не {closed_ru} вкладку."
+    )
+    closing_en = (
+        f"Alright, {name}, you win. There was magic after all — "
+        f"thanks for not closing the tab."
+    )
 
     if title_broken >= 3:
         title_ru = "Абсолютный вандал"
         title_en = "Total UI Vandal"
-        summary_ru = f"{name} разобрал(а) даже заголовок 404 и прорвался(лась) в архив. Страница восстановлению не подлежит."
-        summary_en = f"{name} dismantled even the 404 heading and breached the archive. Page is beyond repair."
+        lead_ru = (
+            f"{name} {_gender(sex, 'разобрал', 'разобрала', 'разобрал(а)')} даже заголовок 404 "
+            f"и {_gender(sex, 'прорвался', 'прорвалась', 'прорвался(лась)')} в архив. "
+            "Страница восстановлению не подлежит."
+        )
+        lead_en = f"{name} dismantled even the 404 heading and breached the archive. Page is beyond repair."
     elif back_attempts >= 1 and exit_attempts >= 1:
         title_ru = "Хронический беглец"
         title_en = "Chronic Escape Artist"
-        summary_ru = f"{name} пытался(ась) сбежать со страницы, но всё равно прошёл(а) темноту, файрвол и открыл(а) архив."
-        summary_en = f"{name} tried fleeing the page, yet still beat the blackout, passed the firewall, and unlocked the archive."
+        lead_ru = (
+            f"{name} {_gender(sex, 'пытался', 'пыталась', 'пытался(ась)')} сбежать со страницы, "
+            f"но всё равно {_gender(sex, 'прошёл', 'прошла', 'прошёл(а)')} темноту, "
+            f"файрвол и {_gender(sex, 'открыл', 'открыла', 'открыл(а)')} архив."
+        )
+        lead_en = f"{name} tried fleeing the page, yet still beat the blackout, passed the firewall, and unlocked the archive."
     elif inspect_attempts >= 1:
         title_ru = "Любитель заглянуть под капот"
         title_en = "Under-the-Hood Inspector"
-        summary_ru = f"{name} пробовал(а) подглядеть в код, но всё равно честно взломал(а) протокол /magic."
-        summary_en = f"{name} tried peeking under the hood, then still beat the /magic protocol."
+        lead_ru = (
+            f"{name} {_gender(sex, 'пробовал', 'пробовала', 'пробовал(а)')} подглядеть в код, "
+            f"но всё равно честно {_gender(sex, 'взломал', 'взломала', 'взломал(а)')} протокол /magic."
+        )
+        lead_en = f"{name} tried peeking under the hood, then still beat the /magic protocol."
     elif duration_sec <= 65.0:
         title_ru = "Спидраннер четвёртой стены"
         title_en = "Fourth-Wall Speedrunner"
-        summary_ru = f"{name} за {duration_sec} сек обошёл(а) все ловушки, отключил(а) гравитацию и пронёс(ла) ключ через файрвол."
-        summary_en = f"In just {duration_sec}s, {name} beat every trap, killed gravity, and slipped the key past the firewall."
+        lead_ru = (
+            f"{name} за {duration_sec} сек {_gender(sex, 'обошёл', 'обошла', 'обошёл(а)')} все ловушки, "
+            f"{_gender(sex, 'отключил', 'отключила', 'отключил(а)')} гравитацию "
+            f"и {_gender(sex, 'пронёс', 'пронесла', 'пронёс(ла)')} ключ через файрвол."
+        )
+        lead_en = f"In just {duration_sec}s, {name} beat every trap, killed gravity, and slipped the key past the firewall."
     else:
         title_ru = "Упрямый испытатель"
         title_en = "Relentless Tester"
-        summary_ru = f"Ладно, {name}, ты победил(а). Магия всё-таки была — спасибо, что не закрыл(а) вкладку."
-        summary_en = f"Alright, {name}, you win. There was magic after all — thanks for not closing the tab."
+        lead_ru = None
+        lead_en = None
+
+    summary_ru = f"{lead_ru}\n\n{closing_ru}" if lead_ru else closing_ru
+    summary_en = f"{lead_en}\n\n{closing_en}" if lead_en else closing_en
 
     code_hash = hashlib.sha256(
         f"{user.get('id')}:{login}:{duration_sec}:{total_clicks}:{sfx_fights}".encode()

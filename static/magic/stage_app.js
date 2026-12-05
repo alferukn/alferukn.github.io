@@ -13,7 +13,7 @@ const physics = new PhysicsWorld(
 
 // ── State ──────────────────────────────────────────────────────────
 let lang = localStorage.getItem("site_lang") === "en" ? "en" : "ru";
-let user = { display_name: "Operator", login: "operator", avatar_url: null };
+let user = { display_name: "Operator", login: "operator", avatar_url: null, sex: null };
 let stage = "ACT0_INTRO";
 let gravityOn = true;
 let gravityLockHits = 0;
@@ -71,6 +71,12 @@ const lightSwitchBtn = document.getElementById("light-switch");
 const decoySwitch1 = document.getElementById("decoy-switch-1");
 const decoySwitch2 = document.getElementById("decoy-switch-2");
 
+function g(male, female, neutral) {
+  if (user.sex === "male") return male;
+  if (user.sex === "female") return female;
+  return neutral;
+}
+
 // ── Localization ───────────────────────────────────────────────────
 const I18N = {
   ru: {
@@ -86,7 +92,8 @@ const I18N = {
     crackLine: "Странно, кнопка заела. Ну попробуй ещё раз.",
     hingeLine:
       "Ой. Кажется, вёрстка не выдержала. Не трогай больше, сейчас вообще всё отвалится.",
-    coverLine: "Так. Ты этого не видел. Завинчиваю намертво.",
+    coverLine: () =>
+      `Так. Ты этого не ${g("видел", "видела", "видел(а)")}. Завинчиваю намертво.`,
     coverPlateText: "⛔ НИЧЕГО НЕ ПРОИСХОДИТ",
     btnSecret: "† ЗАПУСТИТЬ /magic",
     secretRevealedLine: (n) =>
@@ -118,11 +125,12 @@ const I18N = {
     sliderGravityLine: (n) =>
       `Гравитация, ${n}. Против физики не попрёшь.`,
     gravityEarlyLine: "Не трогай физику раньше времени.",
-    gravityOffLine:
-      "Подожди... ты реально выключил гравитацию?!",
+    gravityOffLine: () =>
+      `Подожди... ты реально ${g("выключил", "выключила", "выключил(а)")} гравитацию?!`,
     gravityCounterLine: (n) =>
       `Нет уж, ${n}! Включаю гравитацию обратно и ставлю блокировку!`,
-    gravityBreakLine: "Да как ты сломал блокировку?! Канал B я всё равно не отдам просто так!",
+    gravityBreakLine: () =>
+      `Да как ты ${g("сломал", "сломала", "сломал(а)")} блокировку?! Канал B я всё равно не отдам просто так!`,
     stuckIntro: (n) =>
       `Загружаю магию... Ой, какая жалость, ${n}. Упёрлось в бронезаглушку на 99%. Видимо, не судьба.`,
     stuckLabel: "ЗАГРУЗКА МАГИИ // 0x99",
@@ -133,9 +141,10 @@ const I18N = {
     stuckClampTaunt: "Бронесталь. Голыми руками заглушку не сдвинешь.",
     stuckClampCracked: "Эй!! Трещина пошла! Прекрати кидаться обломками!",
     stuckClampBroken: (n) =>
-      `Снёс заглушку?! Ладно, ${n}, включаю оптический сканер. Дёрнешься на красный — сброшу на 99%!`,
+      `${g("Снёс", "Снесла", "Снёс(ла)")} заглушку?! Ладно, ${n}, включаю оптический сканер. Дёрнешься на красный — сброшу на 99%!`,
     stuckCaughtRed: "Засёк движение на красный! Сброс на 99.0%.",
-    stuckDone: "Ты обошёл даже сканер на 99%?! Ладно... остался последний замок.",
+    stuckDone: () =>
+      `Ты ${g("обошёл", "обошла", "обошёл(а)")} даже сканер на 99%?! Ладно... остался последний замок.`,
     keyIntro: (n) =>
       `Последний барьер, ${n}. Введи секретный ключ доступа.`,
     vaultKicker: "VAULT // ФИНАЛЬНЫЙ ЗАМОК",
@@ -152,15 +161,15 @@ const I18N = {
     exitBtnLines: [
       (n) => `Думаешь, кнопка EXIT тебя выпустит, ${n}? Она вообще-то муляж.`,
       () => "Серьёзно, хватит на неё жать. Из аккаунта я тебя тоже не выпущу.",
-      () => "Ну вот, сломал кнопку EXIT. Теперь точно никуда не выйдешь.",
+      () => `Ну вот, ${g("сломал", "сломала", "сломал(а)")} кнопку EXIT. Теперь точно никуда не выйдешь.`,
     ],
     exitLines: [
-      (n) => `СТОП! ${n}, я вижу, куда ты повёл мышь. Руки прочь от закрытия вкладки!`,
+      (n) => `СТОП! ${n}, я вижу, куда ты ${g("повёл", "повела", "повёл(а)")} мышь. Руки прочь от закрытия вкладки!`,
       () => "Опять к крестику?! Я не дам просто так закрыть эту вкладку.",
       (n) => `${n}, останься ещё на минуту — ты почти добрался до финала.`,
     ],
     returnAfterCloseLine: (n) =>
-      `Фух, передумал закрывать вкладку, ${n}? Правильное решение.`,
+      `Фух, ${g("передумал", "передумала", "передумал(а)")} закрывать вкладку, ${n}? Правильное решение.`,
     backLine: (n) =>
       `Хорошая попытка, ${n}, но кнопка «Назад» тут не поможет.`,
     finaleKicker: "ДОСТУП ОТКРЫТ // /magic",
@@ -168,6 +177,7 @@ const I18N = {
     statBroken: "Сломано",
     btnReplay: "Пройти заново",
     btnHome: "В архив",
+    btnLogout: "Выйти из аккаунта",
   },
   en: {
     pageTitle404: "404 // MRChix",
@@ -182,7 +192,7 @@ const I18N = {
     crackLine: "Weird, it's jammed. Try clicking again.",
     hingeLine:
       "Uh-oh. The layout couldn't hold it. Please stop clicking before everything falls apart.",
-    coverLine: "Okay. You didn't see that. Bolting it down.",
+    coverLine: () => "Okay. You didn't see that. Bolting it down.",
     coverPlateText: "⛔ NOTHING TO SEE HERE",
     btnSecret: "† LAUNCH /magic",
     secretRevealedLine: (n) =>
@@ -214,11 +224,10 @@ const I18N = {
     sliderGravityLine: (n) =>
       `Gravity, ${n}. You can't fight physics.`,
     gravityEarlyLine: "Hands off the physics engine for now.",
-    gravityOffLine:
-      "Wait... did you actually kill gravity?!",
+    gravityOffLine: () => "Wait... did you actually kill gravity?!",
     gravityCounterLine: (n) =>
       `No way, ${n}! Slamming gravity back ON and locking it!`,
-    gravityBreakLine: "How did you break the lock?! Channel B still won't go down easy!",
+    gravityBreakLine: () => "How did you break the lock?! Channel B still won't go down easy!",
     stuckIntro: (n) =>
       `Loading magic... Oh no, ${n}. Hit an armored stopper at 99%. Guess it wasn't meant to be.`,
     stuckLabel: "LOADING MAGIC // 0x99",
@@ -231,7 +240,7 @@ const I18N = {
     stuckClampBroken: (n) =>
       `You sheared off the stopper?! Fine, ${n}, optical scanner ON. Move on red and I reset it!`,
     stuckCaughtRed: "Movement detected on red! Reset to 99.0%.",
-    stuckDone: "You beat the 99% scanner too?! Fine... one final vault lock.",
+    stuckDone: () => "You beat the 99% scanner too?! Fine... one final vault lock.",
     keyIntro: (n) =>
       `Final barrier, ${n}. Enter the secret access key.`,
     vaultKicker: "VAULT // FINAL LOCK",
@@ -264,6 +273,7 @@ const I18N = {
     statBroken: "Broken",
     btnReplay: "Play Again",
     btnHome: "Back to Archive",
+    btnLogout: "Sign Out",
   },
 };
 
@@ -399,7 +409,7 @@ window.addEventListener("pointermove", (e) => {
   if (stage !== "ACT4_FINALE" && e.pointerType === "mouse") {
     if (lastPtr.ready) {
       const dt = Math.max(1, now - lastPtr.t);
-      const vy = (e.clientY - lastPtr.y) / dt; // negative = moving upward toward tabs
+      const vy = (e.clientY - lastPtr.y) / dt;
       const inUpperCorner = e.clientY <= 52 && (e.clientX >= window.innerWidth - 190 || e.clientX <= 150);
       const fastUpward = e.clientY <= 56 && vy < -0.42;
       const huggingTopEdge = e.clientY <= 16 && vy < -0.05;
@@ -475,7 +485,7 @@ window.addEventListener("pointerdown", (e) => {
 });
 window.addEventListener("keydown", () => sfx.unlock(), { once: true });
 
-// Brand logo & EXIT button traps (never log out of Yandex ID!)
+// Brand logo & EXIT button traps (never log out prematurely!)
 brandTrapBtn.addEventListener("click", () => {
   if (stage === "ACT4_FINALE") {
     window.location.href = "/";
@@ -634,7 +644,7 @@ function renderAct1SecretSlot() {
   const slamTimer = setTimeout(() => {
     if (stage !== "ACT1_SLOTTING") return;
     enterStage("ACT1_PLATE");
-    say(tDict().coverLine);
+    say(tDict().coverLine());
     sfx.metalClank(0.95);
 
     const plate = document.createElement("div");
@@ -665,11 +675,9 @@ function renderAct1SecretSlot() {
       } else if (remaining.length === 2) {
         const ids = remaining.map((c) => c.id);
         if (ids.includes("tr") && ids.includes("br")) {
-          // Опора справа — свободный левый край провисает ВНИЗ (против часовой)
           plate.style.transformOrigin = "94% 50%";
           plate.style.setProperty("--plate-angle", "-5deg");
         } else if (ids.includes("tl") && ids.includes("bl")) {
-          // Опора слева — свободный правый край провисает ВНИЗ (по часовой)
           plate.style.transformOrigin = "6% 50%";
           plate.style.setProperty("--plate-angle", "5deg");
         } else {
@@ -1375,7 +1383,6 @@ function renderAct3Stuck99() {
   let dragRaf = null;
   let lastDragFrame = 0;
 
-  // Guarantee player always has throwable steel debris for Phase 1
   if (physics.debrisCount < 2) {
     const tile = document.createElement("div");
     tile.className = "junk-tile";
@@ -1450,7 +1457,7 @@ function renderAct3Stuck99() {
 
     const tr = track.getBoundingClientRect();
     physics.spawnPulse(tr.right - 12, tr.top + tr.height / 2, 190);
-    say(tDict().stuckDone);
+    say(tDict().stuckDone());
 
     const nextTimer = setTimeout(() => {
       if (stage === "ACT3_STUCK") renderAct3Key();
@@ -1482,7 +1489,6 @@ function renderAct3Stuck99() {
     const targetFrac = Math.max(BASE_FRAC, Math.min(1.01, (lastClientX - tr.left) / tr.width));
 
     if (targetFrac > currentFrac) {
-      // Heavy viscous resistance: requires ~2.2s of active pulling (forces surviving scanner sweeps)
       const maxAdvance = dt * 0.135;
       currentFrac = Math.min(targetFrac, currentFrac + maxAdvance);
     } else if (targetFrac < currentFrac) {
@@ -1859,6 +1865,8 @@ function renderFinaleCard() {
   document.getElementById("finale-kicker").textContent = d.finaleKicker;
   document.getElementById("btn-replay-label").textContent = d.btnReplay;
   document.getElementById("btn-home-label").textContent = d.btnHome;
+  const logoutLbl = document.getElementById("btn-logout-label");
+  if (logoutLbl) logoutLbl.textContent = d.btnLogout;
 
   const rep = finaleReport;
   const v = rep?.verdict;
@@ -1942,7 +1950,7 @@ function refreshStageLanguage() {
       break;
     case "ACT1_PLATE":
       stageKicker.textContent = d.kicker404;
-      say(d.coverLine, true);
+      say(d.coverLine(), true);
       if (document.getElementById("cover-plate-label")) document.getElementById("cover-plate-label").textContent = d.coverPlateText;
       if (document.getElementById("btn-secret")) document.getElementById("btn-secret").textContent = d.btnSecret;
       break;
@@ -1981,7 +1989,7 @@ function refreshStageLanguage() {
       if (document.getElementById("slider-label-a")) document.getElementById("slider-label-a").textContent = d.channelALabel;
       if (document.getElementById("slider-label-b")) document.getElementById("slider-label-b").textContent = d.channelBLabel;
       if (channelADone && gravityOn) say(d.gravityCounterLine(user.display_name), true);
-      else say(gravityOn ? `${d.lightsBackLine(user.display_name)} ${d.bureauIntro}` : d.gravityOffLine, true);
+      else say(gravityOn ? `${d.lightsBackLine(user.display_name)} ${d.bureauIntro}` : d.gravityOffLine(), true);
       break;
     case "ACT3_STUCK":
       stageKicker.textContent = d.kickerCheck;
@@ -1989,6 +1997,7 @@ function refreshStageLanguage() {
       document.getElementById("stuck-label").textContent = d.stuckLabel;
       syncStuckBadgeText();
       if (stuckPhase === "SCANNER") say(d.stuckClampBroken(user.display_name), true);
+      else if (stuckPhase === "DONE") say(d.stuckDone(), true);
       else say(d.stuckIntro(user.display_name), true);
       break;
     case "ACT3_KEY":
@@ -2054,7 +2063,7 @@ gravityBtn.addEventListener("click", () => {
     stageCard.classList.add("zero-g-card");
     document.querySelectorAll(".slider-beam").forEach((b) => { b.style.transform = "rotate(0deg)"; });
     if (stage === "ACT3_SLIDER") {
-      say(brokeOverride ? tDict().gravityBreakLine : tDict().gravityOffLine);
+      say(brokeOverride ? tDict().gravityBreakLine() : tDict().gravityOffLine());
     }
   } else {
     sfx.boltSnap();
@@ -2145,7 +2154,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
     if (resp.ok) {
       const data = await resp.json();
       if (data.user) {
-        user = data.user;
+        user = { ...user, ...data.user };
         const lbl = document.getElementById("user-badge-label");
         if (lbl) lbl.textContent = user.display_name;
       }

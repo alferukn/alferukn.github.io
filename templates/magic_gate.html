@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ACCESS RESTRICTED // MRChix</title>
+  <title>SIGN IN // MRChix</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +30,7 @@
       </div>
 
       <h1 class="font-display text-3xl sm:text-4xl font-bold uppercase tracking-wide leading-tight text-base-content">
-        ACCESS RESTRICTED <span class="text-base-content/40">// /magic</span>
+        <span data-gate="heading"></span> <span class="text-base-content/40">// /magic</span>
       </h1>
 
       {% if auth_error %}
@@ -56,15 +56,19 @@
   <script>
     const GATE_TEXT = {
       ru: {
-        status: "Доступ закрыт",
-        desc: "Протокол засекречен. Для допуска необходимо подтвердить личность оператора через Яндекс ID. Без идентификации архив остаётся запечатанным.",
-        error: "[ ОШИБКА ] Авторизация не удалась. Проверьте данные и повторите попытку.",
+        pageTitle: "Вход // MRChix",
+        status: "Требуется вход",
+        heading: "Авторизация",
+        desc: "Чтобы продолжить, нужно просто зайти в аккаунт.",
+        error: "[ ОШИБКА ] Не удалось войти. Попробуйте ещё раз.",
         login: "Войти через Яндекс ID"
       },
       en: {
-        status: "Access Denied",
-        desc: "This protocol is classified. Operator identity must be confirmed via Yandex ID to proceed. Without identification the archive remains sealed.",
-        error: "[ ERROR ] Authorization failed. Check your credentials and try again.",
+        pageTitle: "Sign In // MRChix",
+        status: "Sign in required",
+        heading: "Sign In",
+        desc: "To continue, just sign in to your account.",
+        error: "[ ERROR ] Authorization failed. Please try again.",
         login: "Sign in with Yandex ID"
       }
     };
@@ -73,6 +77,7 @@
       const lang = localStorage.getItem("site_lang") || "ru";
       const dict = GATE_TEXT[lang] || GATE_TEXT.ru;
       document.documentElement.setAttribute("lang", lang in GATE_TEXT ? lang : "ru");
+      document.title = dict.pageTitle;
       document.querySelectorAll("[data-gate]").forEach((el) => {
         const key = el.getAttribute("data-gate");
         if (dict[key] !== undefined) el.textContent = dict[key];
