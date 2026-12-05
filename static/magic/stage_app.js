@@ -59,6 +59,7 @@ const exitAlert = document.getElementById("exit-alert");
 const topDangerBar = document.getElementById("top-danger-bar");
 const brandTrapBtn = document.getElementById("brand-trap");
 const exitBtn = document.getElementById("exit-btn");
+const headerHomeBtn = document.getElementById("header-home-btn");
 const userBadge = document.getElementById("user-badge");
 const gravityBtn = document.getElementById("gravity-toggle");
 const audioBtn = document.getElementById("audio-toggle");
@@ -182,12 +183,15 @@ const I18N = {
       `Фух, ${g("передумал", "передумала", "передумал(а)")} закрывать вкладку, ${n}? Правильное решение.`,
     backLine: (n) =>
       `Хорошая попытка, ${n}, но кнопка «Назад» тут не поможет.`,
-    finaleKicker: "ДОСТУП ОТКРЫТ // /magic",
+    finaleKicker: "МАГИЯ ОТКРЫТА // /magic",
+    finalePortalTitle: "✦ КАК УВИДЕТЬ МАГИЮ",
+    finalePortalDesc:
+      "Выйди из полноэкранного режима браузера (если он включён), открой портал и создай 2–3 новых окна рядом друг с другом.",
     statTime: "Время",
     statBroken: "Сломано",
     btnReplay: "Пройти заново",
-    btnPortal: "Активировать магию",
-    btnHome: "В архив",
+    btnPortal: "Открыть магию",
+    btnHome: "← На главную",
     btnLogout: "Выйти из аккаунта",
   },
   en: {
@@ -282,12 +286,15 @@ const I18N = {
       `Changed your mind about closing the tab, ${n}? Wise choice.`,
     backLine: (n) =>
       `Nice try, ${n}, but your Back button won't help here.`,
-    finaleKicker: "ACCESS GRANTED // /magic",
+    finaleKicker: "MAGIC UNLOCKED // /magic",
+    finalePortalTitle: "✦ HOW TO SEE THE MAGIC",
+    finalePortalDesc:
+      "Exit browser fullscreen (if enabled), open the portal below, and spawn 2–3 new windows side by side.",
     statTime: "Time",
     statBroken: "Broken",
     btnReplay: "Play Again",
-    btnPortal: "Enter Portal",
-    btnHome: "Back to Archive",
+    btnPortal: "Open Magic",
+    btnHome: "← Home",
     btnLogout: "Sign Out",
   },
 };
@@ -516,7 +523,7 @@ brandTrapBtn.addEventListener("click", () => {
 
 exitBtn.addEventListener("click", () => {
   if (stage === "ACT4_FINALE") {
-    window.location.href = "/";
+    window.location.href = "/auth/logout";
     return;
   }
   if (exitBtnHits >= 3) return;
@@ -1951,8 +1958,8 @@ function buildLocalFallbackReport() {
   const name = user.display_name || user.login || "Operator";
   const wonRu = g("победил", "победила", "победил(а)");
   const closedRu = g("закрыл", "закрыла", "закрыл(а)");
-  const closingRu = `Ладно, ${name}, ты ${wonRu}. Магия всё-таки была — спасибо, что не ${closedRu} вкладку.`;
-  const closingEn = `Alright, ${name}, you win. There was magic after all — thanks for not closing the tab.`;
+  const closingRu = `Молодец, ${name}, ты ${wonRu}. Вот теперь будет настоящая магия — спасибо, что не ${closedRu} вкладку.`;
+  const closingEn = `Nice work, ${name}, you win. Now here is the real magic — thanks for not closing the tab.`;
 
   let titleRu = "Упрямый испытатель";
   let titleEn = "Relentless Tester";
@@ -1962,13 +1969,13 @@ function buildLocalFallbackReport() {
   if (telemetry.title_broken >= 3) {
     titleRu = "Абсолютный вандал";
     titleEn = "Total UI Vandal";
-    leadRu = `${name} ${g("разобрал", "разобрала", "разобрал(а)")} даже заголовок 404 и ${g("прорвался", "прорвалась", "прорвался(лась)")} в архив. Страница восстановлению не подлежит.`;
-    leadEn = `${name} dismantled even the 404 heading and breached the archive. Page is beyond repair.`;
+    leadRu = `${name} ${g("разобрал", "разобрала", "разобрал(а)")} даже заголовок 404 и ${g("прорвался", "прорвалась", "прорвался(лась)")} к магии. Страница восстановлению не подлежит.`;
+    leadEn = `${name} dismantled even the 404 heading and broke through to the magic. Page is beyond repair.`;
   } else if (telemetry.back_attempts >= 1 && telemetry.exit_attempts >= 1) {
     titleRu = "Хронический беглец";
     titleEn = "Chronic Escape Artist";
-    leadRu = `${name} ${g("пытался", "пыталась", "пытался(ась)")} сбежать со страницы, но всё равно ${g("прошёл", "прошла", "прошёл(а)")} темноту, файрвол и ${g("открыл", "открыла", "открыл(а)")} архив.`;
-    leadEn = `${name} tried fleeing the page, yet still beat the blackout, passed the firewall, and unlocked the archive.`;
+    leadRu = `${name} ${g("пытался", "пыталась", "пытался(ась)")} сбежать со страницы, но всё равно ${g("прошёл", "прошла", "прошёл(а)")} темноту, файрвол и ${g("добрался", "добралась", "добрался(лась)")} до магии.`;
+    leadEn = `${name} tried fleeing the page, yet still beat the blackout, passed the firewall, and reached the magic.`;
   } else if (telemetry.inspect_attempts >= 1) {
     titleRu = "Любитель заглянуть под капот";
     titleEn = "Under-the-Hood Inspector";
@@ -2069,6 +2076,9 @@ async function completePuzzle() {
   resetStageLayouts();
   stageMain.classList.add("mode-finale");
   stageCard.classList.add("hidden");
+  headerHomeBtn.classList.remove("hidden");
+  exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "opacity-65");
+  exitBtn.classList.add("exit-unlocked");
   finaleReport = serverReport || buildLocalFallbackReport();
   renderFinaleCard();
   finaleCard.classList.remove("hidden");
@@ -2088,12 +2098,14 @@ function renderFinaleCard() {
   const d = tDict();
   document.title = d.pageTitleUnlocked;
   document.getElementById("finale-kicker").textContent = d.finaleKicker;
+  document.getElementById("finale-portal-title").textContent = d.finalePortalTitle;
+  document.getElementById("finale-portal-desc").textContent = d.finalePortalDesc;
   document.getElementById("btn-replay-label").textContent = d.btnReplay;
   const portalLbl = document.getElementById("btn-portal-label");
   if (portalLbl) portalLbl.textContent = d.btnPortal;
-  document.getElementById("btn-home-label").textContent = d.btnHome;
-  const logoutLbl = document.getElementById("btn-logout-label");
-  if (logoutLbl) logoutLbl.textContent = d.btnLogout;
+
+  headerHomeBtn.textContent = d.btnHome;
+  exitBtn.textContent = d.btnLogout;
 
   const rep = finaleReport;
   const v = rep?.verdict;
@@ -2102,7 +2114,7 @@ function renderFinaleCard() {
   document.getElementById("finale-code").textContent = rep?.clearance_code || "MRCHIX-404-OK";
   document.getElementById("finale-user-line").textContent = `${u.display_name} // @${u.login}`;
   document.getElementById("finale-verdict-title").textContent =
-    lang === "en" ? v?.title_en || "Archive Unlocked" : v?.title_ru || "Архив открыт";
+    lang === "en" ? v?.title_en || "Magic Unlocked" : v?.title_ru || "Магия открыта";
   document.getElementById("finale-verdict-summary").textContent =
     lang === "en" ? v?.summary_en || "" : v?.summary_ru || "";
 
@@ -2365,9 +2377,11 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   gravityBtn.textContent = "GRAVITY: ON";
   gravityBtn.classList.remove("gravity-off", "gravity-locked", "shake");
 
+  headerHomeBtn.classList.add("hidden");
   exitBtnHits = 0;
   exitBtn.textContent = "EXIT";
-  exitBtn.classList.remove("shake", "exit-hinged", "exit-broken");
+  exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "exit-unlocked");
+  exitBtn.classList.add("opacity-65");
 
   userBadge.classList.remove("is-key-ready", "key-consumed", "tug-nudge", "key-hint-glow");
 

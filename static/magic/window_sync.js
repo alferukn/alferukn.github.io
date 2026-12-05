@@ -1,12 +1,13 @@
 // ─── window_sync.js ────────────────────────────────────────────────
-// Multi-window state sync via BroadcastChannel + per-window localStorage keys,
+// Multi-window state sync via BroadcastChannel + per-window localStorage keys + backup poll,
 // viewport-chrome offset compensation, shared portal mode sync & ghost TTL pruning.
 
 const CHANNEL_NAME = "mrchix_portal_sync_v1";
 const KEY_PREFIX = "mrchix_pw:";
 const MODE_KEY = "mrchix_portal_mode";
 const STALE_TTL_MS = 1600;
-const HEARTBEAT_MS = 350;
+const HEARTBEAT_MS = 320;
+const POLL_MS = 250;
 
 export class WindowSync {
   #id;
@@ -15,6 +16,7 @@ export class WindowSync {
   #nodes = new Map();
   #lastGeom = { x: 0, y: 0, w: 0, h: 0 };
   #lastSentAt = 0;
+  #lastPollAt = 0;
   #heartbeatTimer = null;
   #mode = "core";
   #onChange;
@@ -48,13 +50,13 @@ export class WindowSync {
     window.addEventListener("pagehide", this.#handleUnload);
     window.addEventListener("beforeunload", this.#handleUnload);
 
-    this.#loadExistingFromStorage();
+    this.#syncFromStorage();
     this.broadcastSelf(true);
 
-    // Fallback heartbeat so visible/background tabs stay consistent even when rAF slows
     this.#heartbeatTimer = setInterval(() => {
       if (!this.#destroyed) {
         this.broadcastSelf(true);
+        this.#syncFromStorage();
         this.#pruneStale();
       }
     }, HEARTBEAT_MS);
@@ -106,7 +108,11 @@ export class WindowSync {
       rect.h !== this.#lastGeom.h;
 
     if (moved || now - this.#lastSentAt >= HEARTBEAT_MS) {
-      this.broadcastSelf(moved, rect);
+      this.broadcastSelf(true, rect);
+    }
+    if (now - this.#lastPollAt >= POLL_MS) {
+      this.#lastPollAt = now;
+      this.#syncFromStorage();
     }
     this.#pruneStale();
   }
@@ -162,10 +168,10 @@ export class WindowSync {
     return nodes.some(
       (other) =>
         other.id !== self.id &&
-        Math.abs(other.x - self.x) <= 14 &&
-        Math.abs(other.y - self.y) <= 14 &&
-        Math.abs(other.w - self.w) <= 16 &&
-        Math.abs(other.h - self.h) <= 16
+        Math.abs(other.x - self.x) <= 18 &&
+        Math.abs(other.y - self.y) <= 18 &&
+        Math.abs(other.w - self.w) <= 20 &&
+        Math.abs(other.h - self.h) <= 20
     );
   }
 
@@ -250,8 +256,9 @@ export class WindowSync {
     this.destroy();
   };
 
-  #loadExistingFromStorage() {
+  #syncFromStorage() {
     const now = Date.now();
+    let changed = false;
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
@@ -263,7 +270,11 @@ export class WindowSync {
         try {
           const parsed = JSON.parse(raw);
           if (parsed && parsed.id && now - parsed.updatedAt < STALE_TTL_MS) {
-            this.#nodes.set(parsed.id, parsed);
+            const prev = this.#nodes.get(parsed.id);
+            if (!prev) changed = true;
+            if (!prev || parsed.updatedAt >= prev.updatedAt) {
+              this.#nodes.set(parsed.id, parsed);
+            }
           } else {
             localStorage.removeItem(key);
           }
@@ -271,7 +282,21 @@ export class WindowSync {
           localStorage.removeItem(key);
         }
       }
+
+      const modeVal = localStorage.getItem(MODE_KEY);
+      if (
+        (modeVal === "core" || modeVal === "prism" || modeVal === "swarm") &&
+        modeVal !== this.#mode
+      ) {
+        this.#mode = modeVal;
+        if (typeof this.#onModeChange === "function") {
+          this.#onModeChange(this.#mode);
+        }
+      }
     } catch {}
+    if (changed && typeof this.#onChange === "function") {
+      this.#onChange(this.getNodes());
+    }
   }
 
   #pruneStale() {

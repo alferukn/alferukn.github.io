@@ -39,7 +39,7 @@ class TestMagicProtocol(unittest.TestCase):
         self.assertEqual(report["verdict"]["title_en"], "Total UI Vandal")
         self.assertIn("разобрал", report["verdict"]["summary_ru"])
         self.assertIn(
-            "Ладно, Николай, ты победил. Магия всё-таки была — спасибо, что не закрыл вкладку.",
+            "Молодец, Николай, ты победил. Вот теперь будет настоящая магия — спасибо, что не закрыл вкладку.",
             report["verdict"]["summary_ru"],
         )
 
@@ -52,7 +52,7 @@ class TestMagicProtocol(unittest.TestCase):
         self.assertEqual(female_report["verdict"]["title_en"], "Fourth-Wall Speedrunner")
         self.assertIn("обошла", female_report["verdict"]["summary_ru"])
         self.assertIn(
-            "Ладно, Анна, ты победила. Магия всё-таки была — спасибо, что не закрыла вкладку.",
+            "Молодец, Анна, ты победила. Вот теперь будет настоящая магия — спасибо, что не закрыла вкладку.",
             female_report["verdict"]["summary_ru"],
         )
 
@@ -64,7 +64,7 @@ class TestMagicProtocol(unittest.TestCase):
         self.assertEqual(neutral_report["verdict"]["title_en"], "Relentless Tester")
         self.assertEqual(
             neutral_report["verdict"]["summary_ru"],
-            "Ладно, Николай, ты победил(а). Магия всё-таки была — спасибо, что не закрыл(а) вкладку.",
+            "Молодец, Николай, ты победил(а). Вот теперь будет настоящая магия — спасибо, что не закрыл(а) вкладку.",
         )
 
     def test_completion_report_escape_artist(self):
@@ -108,7 +108,7 @@ class TestMagicRoutes(unittest.TestCase):
         r = self.client.get("/auth/dev-login?sex=female", follow_redirects=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"matter-js", r.data)
-        self.assertIn(b"/auth/logout", r.data)
+        self.assertIn(b"header-home-btn", r.data)
 
         init_r = self.client.get("/api/magic/init")
         self.assertEqual(init_r.status_code, 200)

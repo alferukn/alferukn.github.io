@@ -970,3 +970,17 @@ body.magic-page::before {
   0%   { opacity: 0; transform: translateY(18px) scale(0.97); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+.hud-pill.exit-unlocked {
+  border-color: rgba(143, 163, 153, 0.5);
+  color: #e6eee9;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  transform: none !important;
+}
+
+.hud-pill.exit-unlocked:hover {
+  border-color: #c96868;
+  color: #f2e4e4;
+}

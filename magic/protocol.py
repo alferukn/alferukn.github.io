@@ -83,11 +83,11 @@ def build_completion_report(
     won_ru = _gender(sex, "победил", "победила", "победил(а)")
     closed_ru = _gender(sex, "закрыл", "закрыла", "закрыл(а)")
     closing_ru = (
-        f"Ладно, {name}, ты {won_ru}. Магия всё-таки была — "
+        f"Молодец, {name}, ты {won_ru}. Вот теперь будет настоящая магия — "
         f"спасибо, что не {closed_ru} вкладку."
     )
     closing_en = (
-        f"Alright, {name}, you win. There was magic after all — "
+        f"Nice work, {name}, you win. Now here is the real magic — "
         f"thanks for not closing the tab."
     )
 
@@ -96,19 +96,19 @@ def build_completion_report(
         title_en = "Total UI Vandal"
         lead_ru = (
             f"{name} {_gender(sex, 'разобрал', 'разобрала', 'разобрал(а)')} даже заголовок 404 "
-            f"и {_gender(sex, 'прорвался', 'прорвалась', 'прорвался(лась)')} в архив. "
+            f"и {_gender(sex, 'прорвался', 'прорвалась', 'прорвался(лась)')} к магии. "
             "Страница восстановлению не подлежит."
         )
-        lead_en = f"{name} dismantled even the 404 heading and breached the archive. Page is beyond repair."
+        lead_en = f"{name} dismantled even the 404 heading and broke through to the magic. Page is beyond repair."
     elif back_attempts >= 1 and exit_attempts >= 1:
         title_ru = "Хронический беглец"
         title_en = "Chronic Escape Artist"
         lead_ru = (
             f"{name} {_gender(sex, 'пытался', 'пыталась', 'пытался(ась)')} сбежать со страницы, "
             f"но всё равно {_gender(sex, 'прошёл', 'прошла', 'прошёл(а)')} темноту, "
-            f"файрвол и {_gender(sex, 'открыл', 'открыла', 'открыл(а)')} архив."
+            f"файрвол и {_gender(sex, 'добрался', 'добралась', 'добрался(лась)')} до магии."
         )
-        lead_en = f"{name} tried fleeing the page, yet still beat the blackout, passed the firewall, and unlocked the archive."
+        lead_en = f"{name} tried fleeing the page, yet still beat the blackout, passed the firewall, and reached the magic."
     elif inspect_attempts >= 1:
         title_ru = "Любитель заглянуть под капот"
         title_en = "Under-the-Hood Inspector"

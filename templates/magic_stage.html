@@ -55,6 +55,9 @@
           <span class="text-primary">†</span>
           <span>MRChix</span>
         </button>
+        <a href="/" id="header-home-btn" class="hud-pill font-mono text-[10px] uppercase tracking-[0.14em] hidden">
+          ← На главную
+        </a>
         <span class="text-base-content/25 font-mono text-xs hidden sm:inline">//</span>
 
         <!-- Yandex User Badge (draggable physical key in Act 3C) -->
@@ -149,11 +152,11 @@
     </section>
 
     <!-- Act 4: Minimalist Finale Card -->
-    <section id="finale-card" class="finale-card card-noir border border-accent/60 bg-base-200/95 p-7 sm:p-8 w-full max-w-lg space-y-6 hidden">
+    <section id="finale-card" class="finale-card card-noir border border-accent/60 bg-base-200/95 p-7 sm:p-8 w-full max-w-lg space-y-5 hidden">
       <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
         <div class="flex items-center gap-2">
           <span class="status status-primary animate-pulse"></span>
-          <span id="finale-kicker">ДОСТУП ОТКРЫТ // /magic</span>
+          <span id="finale-kicker">МАГИЯ ОТКРЫТА // /magic</span>
         </div>
         <span id="finale-code" class="text-base-content/65"></span>
       </div>
@@ -168,24 +171,24 @@
 
       <p id="finale-verdict-summary" class="font-mono text-xs sm:text-sm text-base-content/80 leading-relaxed whitespace-pre-line border-l-2 border-primary pl-3.5 py-0.5"></p>
 
+      <div class="finale-portal-note border border-accent/35 bg-base-100/80 p-3.5 space-y-1.5">
+        <div id="finale-portal-title" class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">✦ СЛЕДУЮЩИЙ ШАГ</div>
+        <p id="finale-portal-desc" class="font-mono text-xs text-base-content/85 leading-relaxed">
+          Выйди из полноэкранного режима браузера (если он включён), перейди в портал и открой несколько новых окон рядом друг с другом.
+        </p>
+      </div>
+
       <div id="finale-stats" class="grid grid-cols-2 border border-base-content/20 bg-base-100/70"></div>
 
       <div class="flex flex-wrap gap-3 pt-1">
         <a href="/magic/portal" id="btn-portal" class="btn btn-metal-primary font-mono text-xs uppercase tracking-[0.18em]">
           <span>✦</span>
-          <span id="btn-portal-label">Активировать магию</span>
+          <span id="btn-portal-label">Открыть магию</span>
         </a>
         <button type="button" id="btn-replay" class="btn btn-metal font-mono text-xs uppercase tracking-[0.18em]">
           <span>↺</span>
           <span id="btn-replay-label">Пройти заново</span>
         </button>
-        <a href="/" class="btn btn-metal font-mono text-xs uppercase tracking-[0.18em]">
-          <span>←</span>
-          <span id="btn-home-label">В архив</span>
-        </a>
-        <a href="/auth/logout" id="btn-logout" class="btn btn-metal font-mono text-xs uppercase tracking-[0.18em]">
-          <span id="btn-logout-label">Выйти из аккаунта</span>
-        </a>
       </div>
     </section>
 

@@ -13,16 +13,11 @@
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
+  <!-- Self-contained Three.js UMD (no importmap / three.core split); unpkg + 2D fallback inside portal_scene.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='magic/portal.css') }}" />
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"
-      }
-    }
-  </script>
 </head>
 <body class="portal-page bg-base-100 text-base-content min-h-screen antialiased">
 
@@ -38,24 +33,29 @@
     <span id="portal-nodes-count" class="text-accent">УЗЛОВ: 1</span>
   </div>
 
-  <!-- Top-Right Navigation & Audio/Lang -->
+  <!-- Top-Right Navigation & Audio/Lang (в начале страницы) -->
   <div class="portal-top-right">
     <button type="button" id="portal-audio-toggle" class="portal-pill">SFX: ON</button>
     <div class="portal-mode-group">
       <button type="button" data-lang-btn="ru" class="portal-mode-btn">RU</button>
       <button type="button" data-lang-btn="en" class="portal-mode-btn">EN</button>
     </div>
-    <a href="/magic" id="btn-portal-quest" class="portal-pill">Назад к /magic</a>
-    <a href="/" id="btn-portal-home" class="portal-pill">В архив</a>
+    <a href="/" id="btn-portal-home" class="portal-pill">На главную</a>
+    <a href="/magic" id="btn-portal-quest" class="portal-pill">К началу /magic</a>
+    <a href="/auth/logout" id="btn-portal-logout" class="portal-pill">Выйти</a>
   </div>
 
-  <!-- Contextual Hint / Stacked Tab Warning -->
+  <!-- Contextual Hint / Fullscreen / Stacked Tab Warning -->
   <div id="portal-hint" class="portal-hint hidden" role="status" aria-live="polite"></div>
 
   <!-- Minimalist Bottom Control Dock -->
   <nav class="portal-hud" aria-label="Portal Controls">
     <button type="button" id="btn-spawn-window" class="btn btn-metal-primary btn-sm font-mono text-[11px] uppercase tracking-[0.16em] px-4">
       <span id="btn-spawn-label">+ Новое окно</span>
+    </button>
+
+    <button type="button" id="btn-spawn-virtual" class="btn btn-metal btn-sm font-mono text-[11px] uppercase tracking-[0.14em] px-3 hidden">
+      <span id="btn-spawn-virtual-label">+ Осколок</span>
     </button>
 
     <div class="portal-mode-group portal-hud-extra">
