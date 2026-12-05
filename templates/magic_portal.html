@@ -13,9 +13,6 @@
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
-  <!-- Self-contained Three.js UMD (no importmap / three.core split); unpkg + 2D fallback inside portal_scene.js -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
-
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='magic/portal.css') }}" />
 </head>
@@ -25,34 +22,35 @@
   <div id="virtual-shards-layer" aria-hidden="true"></div>
   <div class="portal-corners" aria-hidden="true"></div>
 
-  <!-- Top-Left Identity & Node Counter -->
-  <div class="portal-top-tag">
-    <span class="status status-primary animate-pulse"></span>
-    <span>{{ user.display_name }}</span>
-    <span class="opacity-30">//</span>
-    <span id="portal-nodes-count" class="text-accent">УЗЛОВ: 1</span>
-  </div>
-
-  <!-- Top-Right Navigation & Audio/Lang (в начале страницы) -->
-  <div class="portal-top-right">
-    <button type="button" id="portal-audio-toggle" class="portal-pill">SFX: ON</button>
-    <div class="portal-mode-group">
-      <button type="button" data-lang-btn="ru" class="portal-mode-btn">RU</button>
-      <button type="button" data-lang-btn="en" class="portal-mode-btn">EN</button>
+  <!-- Single Flex Top Bar (never overlaps on narrow windows) -->
+  <header class="portal-topbar">
+    <div class="portal-top-tag">
+      <span class="status status-primary animate-pulse"></span>
+      <span class="truncate max-w-[115px] sm:max-w-[190px]">{{ user.display_name }}</span>
+      <span class="opacity-30">//</span>
+      <span id="portal-nodes-count" class="text-accent shrink-0">УЗЛОВ: 1</span>
     </div>
-    <a href="/" id="btn-portal-home" class="portal-pill">На главную</a>
-    <a href="/magic" id="btn-portal-quest" class="portal-pill">К началу /magic</a>
-    <a href="/auth/logout" id="btn-portal-logout" class="portal-pill">Выйти</a>
-  </div>
+
+    <div class="portal-top-right">
+      <button type="button" id="portal-audio-toggle" class="portal-pill">SFX: ON</button>
+      <div class="portal-mode-group">
+        <button type="button" data-lang-btn="ru" class="portal-mode-btn">RU</button>
+        <button type="button" data-lang-btn="en" class="portal-mode-btn">EN</button>
+      </div>
+      <a href="/" id="btn-portal-home" class="portal-pill">На главную</a>
+      <a href="/magic" id="btn-portal-quest" class="portal-pill">К началу /magic</a>
+      <a href="/auth/logout" id="btn-portal-logout" class="portal-pill">Выйти</a>
+    </div>
+  </header>
 
   <!-- Contextual Hint / Fullscreen / Stacked Tab Warning -->
   <div id="portal-hint" class="portal-hint hidden" role="status" aria-live="polite"></div>
 
   <!-- Minimalist Bottom Control Dock -->
   <nav class="portal-hud" aria-label="Portal Controls">
-    <button type="button" id="btn-spawn-window" class="btn btn-metal-primary btn-sm font-mono text-[11px] uppercase tracking-[0.16em] px-4">
-      <span id="btn-spawn-label">+ Новое окно</span>
-    </button>
+    <a href="/magic/portal" id="btn-spawn-window" target="_blank" rel="noopener" class="btn btn-metal-primary btn-sm font-mono text-[11px] uppercase tracking-[0.16em] px-4 no-underline">
+      <span id="btn-spawn-label">+ Новая вкладка</span>
+    </a>
 
     <button type="button" id="btn-spawn-virtual" class="btn btn-metal btn-sm font-mono text-[11px] uppercase tracking-[0.14em] px-3 hidden">
       <span id="btn-spawn-virtual-label">+ Осколок</span>

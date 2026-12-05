@@ -186,7 +186,7 @@ const I18N = {
     finaleKicker: "МАГИЯ ОТКРЫТА // /magic",
     finalePortalTitle: "✦ КАК УВИДЕТЬ МАГИЮ",
     finalePortalDesc:
-      "Выйди из полноэкранного режима браузера (если он включён), открой портал и создай 2–3 новых окна рядом друг с другом.",
+      "Выйди из полноэкранного режима (если он включён), открой магию в новой вкладке и расставь 2–3 окна рядом друг с другом.",
     statTime: "Время",
     statBroken: "Сломано",
     btnReplay: "Пройти заново",
@@ -289,7 +289,7 @@ const I18N = {
     finaleKicker: "MAGIC UNLOCKED // /magic",
     finalePortalTitle: "✦ HOW TO SEE THE MAGIC",
     finalePortalDesc:
-      "Exit browser fullscreen (if enabled), open the portal below, and spawn 2–3 new windows side by side.",
+      "Exit fullscreen (if enabled), open the magic in a new tab, and place 2–3 windows side by side.",
     statTime: "Time",
     statBroken: "Broken",
     btnReplay: "Play Again",
@@ -2359,7 +2359,7 @@ if (portalBtn) {
     if (pendingCompletePromise) {
       e.preventDefault();
       await pendingCompletePromise;
-      window.location.href = portalBtn.getAttribute("href") || "/magic/portal";
+      window.open(portalBtn.getAttribute("href") || "/magic/portal", "_blank", "noopener");
     }
   });
 }
