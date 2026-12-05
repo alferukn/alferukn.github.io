@@ -63,7 +63,6 @@ const gravityBtn = document.getElementById("gravity-toggle");
 const audioBtn = document.getElementById("audio-toggle");
 const langJoin = document.getElementById("lang-join");
 const stuckDock = document.getElementById("stuck-dock");
-const sliderDock = document.getElementById("slider-dock");
 const vaultDock = document.getElementById("vault-dock");
 const finaleCard = document.getElementById("finale-card");
 const dragGhost = document.getElementById("drag-ghost");
@@ -360,11 +359,10 @@ function triggerTabCloseIntercept() {
 function resetStageLayouts() {
   stageMain.classList.remove("mode-stuck", "mode-vault", "mode-finale");
   stageCard.style.transform = "";
-  sliderDock.classList.add("hidden");
-  sliderDock.innerHTML = "";
   stuckDock.classList.add("hidden");
   vaultDock.classList.add("hidden");
   keyHintWindow.classList.add("hidden");
+  userBadge.classList.remove("key-hint-glow");
   actArea.classList.remove("hidden");
   document.getElementById("runaway-btn")?.remove();
   document.querySelectorAll(".decoy-btn").forEach((el) => el.remove());
@@ -994,13 +992,19 @@ function renderAct2HeaderEscape() {
   const trap = document.createElement("button");
   trap.type = "button";
   trap.id = "btn-header-trap";
-  trap.className = "join-item btn btn-xs font-mono tracking-wider px-2 header-trap-btn";
+  trap.className = "join-item btn btn-xs font-mono tracking-wider px-2 header-trap-btn trap-appear";
   trap.textContent = "MG";
   trap.addEventListener("click", () => {
     trap.remove();
     renderAct2WordEscape();
   });
   langJoin.appendChild(trap);
+
+  requestAnimationFrame(() => {
+    if (!trap.isConnected) return;
+    const r = trap.getBoundingClientRect();
+    physics.spawnPulse(r.left + r.width / 2, r.top + r.height / 2, 54);
+  });
 }
 
 function renderAct2WordEscape() {
@@ -1130,7 +1134,22 @@ lightSwitchBtn.addEventListener("click", (e) => {
   renderAct3Slider();
 });
 
-// ── Act 3A: Dual-Channel Gravity Seesaw + Physical Slider Colliders ─
+function getElementAngleRad(el) {
+  if (!el) return 0;
+  const tr = window.getComputedStyle(el).transform;
+  if (!tr || tr === "none") return 0;
+  if (tr.startsWith("matrix3d(")) {
+    const vals = tr.slice(9, -1).split(",");
+    return Math.atan2(parseFloat(vals[1]) || 0, parseFloat(vals[0]) || 1);
+  }
+  if (tr.startsWith("matrix(")) {
+    const vals = tr.slice(7, -1).split(",");
+    return Math.atan2(parseFloat(vals[1]) || 0, parseFloat(vals[0]) || 1);
+  }
+  return 0;
+}
+
+// ── Act 3A: Dual-Channel Gravity Seesaw + Slider Thumb Colliders ───
 function renderAct3Slider() {
   enterStage("ACT3_SLIDER");
   resetStageLayouts();
@@ -1143,24 +1162,17 @@ function renderAct3Slider() {
   say(`${d.lightsBackLine(user.display_name)} ${d.bureauIntro}`);
 
   actArea.innerHTML = "";
-  actArea.classList.add("hidden");
-  sliderDock.innerHTML = "";
-  sliderDock.classList.remove("hidden");
+  actArea.classList.remove("hidden");
+
+  const stack = document.createElement("div");
+  stack.className = "space-y-3";
 
   let warnedGravity = false;
   let driftTimer = null;
 
-  const flashSliderHit = (wrap) => {
-    wrap.classList.remove("slider-hit");
-    void wrap.offsetWidth;
-    wrap.classList.add("slider-hit");
-    clearTimeout(wrap._hitTimer);
-    wrap._hitTimer = setTimeout(() => wrap.classList.remove("slider-hit"), 180);
-  };
-
   const buildChannel = ({ id, labelId, labelText, tiltDir, lockedInitially, fightBack, onComplete }) => {
     const wrap = document.createElement("div");
-    wrap.className = `slider-wrap card-noir space-y-2.5 ${lockedInitially ? "channel-locked" : ""} ${!gravityOn ? "zero-g-card" : ""}`;
+    wrap.className = `slider-wrap space-y-2.5 ${lockedInitially ? "channel-locked" : ""}`;
     wrap.id = `wrap-${id}`;
 
     const header = document.createElement("div");
@@ -1188,19 +1200,18 @@ function renderAct3Slider() {
 
     let rolling = false;
     let lastInputAt = 0;
+    let isDraggingThumb = false;
 
     const applyTilt = (val) => {
       if (!gravityOn) {
-        wrap.style.transform = "";
         beam.style.transform = "rotate(0deg)";
         stageCard.style.transform = "";
         physics.setGravityTilt(0);
         return;
       }
-      stageCard.style.transform = `rotate(${(tiltDir * val * 0.055).toFixed(2)}deg)`;
-      wrap.style.transform = `rotate(${(tiltDir * val * 0.095).toFixed(2)}deg)`;
-      beam.style.transform = `rotate(${(tiltDir * val * 0.03).toFixed(2)}deg)`;
-      physics.setGravityTilt(tiltDir * (val / 100) * 1.2);
+      stageCard.style.transform = `rotate(${(tiltDir * val * 0.1).toFixed(2)}deg)`;
+      beam.style.transform = `rotate(${(tiltDir * val * 0.08).toFixed(2)}deg)`;
+      physics.setGravityTilt(tiltDir * (val / 100) * 1.1);
     };
 
     const startRollBack = () => {
@@ -1232,26 +1243,9 @@ function renderAct3Slider() {
       sliderRollRaf = requestAnimationFrame(stepRoll);
     };
 
-    if (fightBack) {
-      driftTimer = setInterval(() => {
-        if (stage !== "ACT3_SLIDER" || slider.disabled || gravityOn) return;
-        const cur = Number(slider.value);
-        if (cur > 0 && cur < 98 && performance.now() - lastInputAt > 120) {
-          const next = Math.max(0, cur - 2);
-          slider.value = String(next);
-          valEl.textContent = `${next}%`;
-        }
-      }, 65);
-    }
-
-    slider.addEventListener("input", () => {
-      lastInputAt = performance.now();
-      if (sliderRollRaf) {
-        cancelAnimationFrame(sliderRollRaf);
-        sliderRollRaf = null;
-        rolling = false;
-      }
-      const v = Number(slider.value);
+    const commitValue = (nextVal) => {
+      const v = Math.max(0, Math.min(100, Math.round(nextVal)));
+      slider.value = String(v);
       valEl.textContent = `${v}%`;
 
       if (gravityOn) {
@@ -1270,17 +1264,87 @@ function renderAct3Slider() {
           onComplete();
         }
       }
+    };
+
+    if (fightBack) {
+      driftTimer = setInterval(() => {
+        if (stage !== "ACT3_SLIDER" || slider.disabled || gravityOn) return;
+        const cur = Number(slider.value);
+        if (cur > 0 && cur < 98 && performance.now() - lastInputAt > 120) {
+          const next = Math.max(0, cur - 2);
+          slider.value = String(next);
+          valEl.textContent = `${next}%`;
+        }
+      }, 65);
+    }
+
+    slider.addEventListener("pointerdown", () => {
+      isDraggingThumb = true;
+    });
+
+    slider.addEventListener("input", () => {
+      lastInputAt = performance.now();
+      if (sliderRollRaf) {
+        cancelAnimationFrame(sliderRollRaf);
+        sliderRollRaf = null;
+        rolling = false;
+      }
+      commitValue(Number(slider.value));
     });
 
     const handleRelease = () => {
+      isDraggingThumb = false;
       if (gravityOn && !slider.disabled && Number(slider.value) > 0) startRollBack();
     };
     slider.addEventListener("change", handleRelease);
     slider.addEventListener("pointerup", handleRelease);
+    window.addEventListener("pointerup", () => { isDraggingThumb = false; });
+
+    const getThumbBox = () => {
+      if (!slider.isConnected || slider.offsetWidth === 0) return null;
+      const rect = slider.getBoundingClientRect();
+      const w = slider.offsetWidth;
+      const thumbW = 18;
+      const thumbH = 24;
+      const frac = Number(slider.value) / 100;
+      const localX = (frac - 0.5) * Math.max(10, w - thumbW);
+      const angleRad = getElementAngleRad(stageCard) + getElementAngleRad(beam);
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      return {
+        x: centerX + localX * Math.cos(angleRad),
+        y: centerY + localX * Math.sin(angleRad),
+        w: thumbW + 4,
+        h: thumbH + 4,
+        angleRad,
+      };
+    };
+
+    const onThumbHit = (rel, pt, debrisBody) => {
+      beam.classList.remove("thumb-hit");
+      void beam.offsetWidth;
+      beam.classList.add("thumb-hit");
+      clearTimeout(beam._hitT);
+      beam._hitT = setTimeout(() => beam.classList.remove("thumb-hit"), 180);
+
+      if (!slider.disabled && !isDraggingThumb && rel > 2.4 && debrisBody) {
+        const box = getThumbBox();
+        const dir =
+          Math.abs(debrisBody.velocity.x) > 0.6
+            ? Math.sign(debrisBody.velocity.x)
+            : (box && pt ? (pt.x < box.x ? 1 : -1) : 1);
+        const bump = Math.round(dir * Math.min(18, rel * 2.8));
+        if (bump !== 0) {
+          lastInputAt = performance.now();
+          commitValue(Number(slider.value) + bump);
+          if (gravityOn && Number(slider.value) > 0) startRollBack();
+        }
+      }
+    };
 
     beam.appendChild(slider);
     wrap.append(header, beam);
-    return { wrap, slider };
+    return { wrap, slider, getThumbBox, onThumbHit };
   };
 
   let chB = null;
@@ -1298,19 +1362,16 @@ function renderAct3Slider() {
       gravityLockHits = 3;
       physics.setGravity(true);
       stageCard.classList.remove("zero-g-card");
-      stageCard.style.transform = "";
-      chA.wrap.classList.remove("zero-g-card");
-      chA.wrap.style.transform = "";
-      if (chB) {
-        chB.wrap.classList.remove("zero-g-card", "channel-locked");
-        chB.wrap.style.transform = "";
-        chB.slider.disabled = false;
-      }
       gravityBtn.textContent = "GRAVITY: LOCK";
       gravityBtn.classList.remove("gravity-off");
       gravityBtn.classList.add("gravity-locked");
       sfx.powerDown();
       say(tDict().gravityCounterLine(user.display_name));
+
+      if (chB) {
+        chB.wrap.classList.remove("channel-locked");
+        chB.slider.disabled = false;
+      }
     },
   });
 
@@ -1329,17 +1390,17 @@ function renderAct3Slider() {
     },
   });
 
-  sliderDock.append(chA.wrap, chB.wrap);
-  void sliderDock.offsetWidth;
+  stack.append(chA.wrap, chB.wrap);
+  actArea.appendChild(stack);
+  void actArea.offsetWidth;
 
-  physics.setElementCollider("stage_card", stageCard, { restitution: 0.22 });
-  physics.setElementCollider("slider_a", chA.wrap, {
-    restitution: 0.34,
-    onHit: () => flashSliderHit(chA.wrap),
+  physics.setDynamicCollider("thumb_a", chA.getThumbBox, {
+    restitution: 0.48,
+    onHit: chA.onThumbHit,
   });
-  physics.setElementCollider("slider_b", chB.wrap, {
-    restitution: 0.34,
-    onHit: () => flashSliderHit(chB.wrap),
+  physics.setDynamicCollider("thumb_b", chB.getThumbBox, {
+    restitution: 0.48,
+    onHit: chB.onThumbHit,
   });
 
   addCleanup(() => {
@@ -1761,6 +1822,7 @@ forgotKeyBtn.addEventListener("click", (e) => {
   keyHintText.textContent = d.keyHintText;
   sfx.escapeSqueak();
   keyHintWindow.classList.remove("hidden");
+  userBadge.classList.add("key-hint-glow");
 });
 
 closeKeyHintBtn.addEventListener("click", () => {
@@ -1943,7 +2005,7 @@ async function completePuzzle() {
   physics.clearTether();
   physics.setFirewall(false);
   sfx.keyInsert();
-  userBadge.classList.remove("is-key-ready");
+  userBadge.classList.remove("is-key-ready", "key-hint-glow");
   userBadge.classList.add("key-consumed");
 
   const status = document.getElementById("key-status");
@@ -2286,7 +2348,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   exitBtn.textContent = "EXIT";
   exitBtn.classList.remove("shake", "exit-hinged", "exit-broken");
 
-  userBadge.classList.remove("is-key-ready", "key-consumed", "tug-nudge");
+  userBadge.classList.remove("is-key-ready", "key-consumed", "tug-nudge", "key-hint-glow");
 
   Object.assign(telemetry, {
     exit_attempts: 0,

@@ -129,12 +129,13 @@ export class PhysicsWorld {
         }
 
         const colId = a.__colliderId || b.__colliderId;
-        if (colId && rel > 2.2) {
+        if (colId && rel > 2.0) {
           const col = this.#colliders.get(colId);
-          if (col && typeof col.onHit === "function" && now - col.lastHitAt >= 260) {
+          if (col && typeof col.onHit === "function" && now - col.lastHitAt >= 200) {
             col.lastHitAt = now;
-            const pt = pair.collision?.supports?.[0] || (a.__colliderId ? b.position : a.position);
-            col.onHit(rel, pt);
+            const debrisBody = a.__colliderId ? b : a;
+            const pt = pair.collision?.supports?.[0] || debrisBody.position;
+            col.onHit(rel, pt, debrisBody);
           }
         }
       }
@@ -448,6 +449,41 @@ export class PhysicsWorld {
     this.#colliders.delete(id);
   }
 
+  setDynamicCollider(id, getBox, opts = {}) {
+    const M = window.Matter;
+    if (!M || !this.#engine || typeof getBox !== "function") return;
+    this.clearCollider(id);
+
+    const box = getBox();
+    if (!box || box.w <= 0 || box.h <= 0) return;
+
+    const body = M.Bodies.rectangle(box.x, box.y, box.w, box.h, {
+      isStatic: true,
+      restitution: opts.restitution ?? 0.45,
+      friction: opts.friction ?? 0.4,
+      frictionStatic: 0.6,
+      slop: 0.02,
+      chamfer: { radius: 3 },
+      angle: box.angleRad ?? 0,
+    });
+    body.__colliderId = id;
+    M.Composite.add(this.#engine.world, body);
+
+    this.#colliders.set(id, {
+      id,
+      getBox,
+      body,
+      w: box.w,
+      h: box.h,
+      cx: box.x,
+      cy: box.y,
+      angleRad: box.angleRad ?? 0,
+      opts,
+      onHit: opts.onHit || null,
+      lastHitAt: 0,
+    });
+  }
+
   clearAllColliders() {
     const M = window.Matter;
     if (M && this.#engine) {
@@ -554,57 +590,61 @@ export class PhysicsWorld {
     if (!M || !this.#engine || !this.#colliders.size) return;
 
     for (const col of this.#colliders.values()) {
-      const { el } = col;
-      if (!el.isConnected || el.offsetWidth === 0 || el.offsetHeight === 0) continue;
+      const box = typeof col.getBox === "function" ? col.getBox() : null;
+      if (!box || box.w <= 0 || box.h <= 0) continue;
 
-      const rect = el.getBoundingClientRect();
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const angleRad = this.#getElementAngleRad(el);
+      const angleRad = box.angleRad ?? 0;
 
-      if (Math.abs(w - col.w) > 3 || Math.abs(h - col.h) > 3) {
+      if (Math.abs(box.w - col.w) > 3 || Math.abs(box.h - col.h) > 3) {
         M.Composite.remove(this.#engine.world, col.body);
-        const rebuilt = M.Bodies.rectangle(cx, cy, w, h, {
+        const rebuilt = M.Bodies.rectangle(box.x, box.y, box.w, box.h, {
           isStatic: true,
-          restitution: col.opts.restitution ?? 0.26,
-          friction: col.opts.friction ?? 0.62,
-          frictionStatic: 0.9,
+          restitution: col.opts.restitution ?? 0.45,
+          friction: col.opts.friction ?? 0.4,
+          frictionStatic: 0.6,
           slop: 0.02,
-          chamfer: { radius: 4 },
+          chamfer: { radius: 3 },
           angle: angleRad,
         });
         rebuilt.__colliderId = col.id;
         M.Composite.add(this.#engine.world, rebuilt);
         col.body = rebuilt;
-        col.w = w;
-        col.h = h;
+        col.w = box.w;
+        col.h = box.h;
       }
 
-      const moved =
-        Math.abs(cx - col.cx) > 0.35 ||
-        Math.abs(cy - col.cy) > 0.35 ||
-        Math.abs(angleRad - col.angleRad) > 0.004;
+      const dx = box.x - col.cx;
+      const dy = box.y - col.cy;
+      const dAngle = angleRad - col.angleRad;
+      const moved = Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3 || Math.abs(dAngle) > 0.004;
 
       if (moved) {
-        M.Body.setPosition(col.body, { x: cx, y: cy });
+        M.Body.setPosition(col.body, { x: box.x, y: box.y });
         M.Body.setAngle(col.body, angleRad);
 
-        // Wake any resting debris near this collider so it slides off when tilted
+        // Будим и толкаем обломки, если движущийся бегунок задел их
         for (const item of this.#debris) {
           const b = item.body;
-          if (!b.isSleeping) continue;
           const near =
-            b.bounds.max.x >= col.body.bounds.min.x - 16 &&
-            b.bounds.min.x <= col.body.bounds.max.x + 16 &&
-            b.bounds.max.y >= col.body.bounds.min.y - 16 &&
-            b.bounds.min.y <= col.body.bounds.max.y + 16;
-          if (near) this.#wakeBody(b);
+            b.bounds.max.x >= col.body.bounds.min.x - 8 &&
+            b.bounds.min.x <= col.body.bounds.max.x + 8 &&
+            b.bounds.max.y >= col.body.bounds.min.y - 8 &&
+            b.bounds.min.y <= col.body.bounds.max.y + 8;
+          if (near) {
+            this.#wakeBody(b);
+            if (Math.hypot(dx, dy) > 0.6) {
+              const pushX = Math.max(-10, Math.min(10, dx * 0.7));
+              const pushY = Math.max(-10, Math.min(10, dy * 0.7)) - 0.85;
+              M.Body.setVelocity(b, {
+                x: Math.max(-16, Math.min(16, b.velocity.x * 0.5 + pushX)),
+                y: Math.max(-16, Math.min(16, b.velocity.y * 0.5 + pushY)),
+              });
+            }
+          }
         }
 
-        col.cx = cx;
-        col.cy = cy;
+        col.cx = box.x;
+        col.cy = box.y;
         col.angleRad = angleRad;
       }
     }

@@ -223,6 +223,23 @@ body.magic-page::before {
   border-style: dashed;
 }
 
+.user-badge-pill.key-hint-glow {
+  border-color: rgba(155, 230, 195, 0.65);
+  color: #eef6f1;
+  animation: badge-hint-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes badge-hint-pulse {
+  0%, 100% {
+    box-shadow: 0 0 6px rgba(59, 92, 77, 0.35);
+    border-color: rgba(143, 163, 153, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(155, 230, 195, 0.42);
+    border-color: rgba(155, 230, 195, 0.85);
+  }
+}
+
 @keyframes tug-down {
   0%, 100% { transform: translate(0, 0); }
   45%      { transform: translate(4px, 7px) rotate(3deg); }
@@ -414,30 +431,51 @@ body.magic-page::before {
 
 .word-trap {
   display: inline-block;
-  padding: 0 2px;
-  margin: 0 -2px;
+  padding: 0;
+  margin: 0;
   border: none;
-  border-bottom: 1px dashed rgba(143, 163, 153, 0.36);
   background: transparent;
   color: inherit;
   cursor: pointer;
   font: inherit;
-  transition: color 0.15s, background 0.15s, border-color 0.15s;
-  animation: micro-shiver 1.3s ease-in-out infinite;
+  transition: color 0.15s, background 0.15s;
+  animation: micro-shiver 2.2s ease-in-out infinite;
 }
 
 .word-trap:hover {
-  background: rgba(59, 92, 77, 0.38);
-  border-bottom-color: #9be6c3;
+  background: rgba(59, 92, 77, 0.35);
   color: #ffffff;
 }
 
 @keyframes micro-shiver {
-  0%, 58%, 100% { transform: translate(0, 0) rotate(0deg); color: inherit; }
-  64% { transform: translate(-1.5px, 0.5px) rotate(-1.2deg); color: #9be6c3; }
-  70% { transform: translate(1.5px, -0.5px) rotate(1.2deg); color: #d4dcd7; }
-  76% { transform: translate(-1px, 0px) rotate(-0.8deg); color: #9be6c3; }
-  82% { transform: translate(1px, 0.5px) rotate(0.6deg); color: inherit; }
+  0%, 76%, 100% { transform: translate(0, 0) rotate(0deg); }
+  81% { transform: translate(-1.2px, 0.4px) rotate(-0.8deg); }
+  86% { transform: translate(1.2px, -0.4px) rotate(0.8deg); }
+  91% { transform: translate(-0.8px, 0px) rotate(-0.5deg); }
+}
+
+.header-trap-btn.trap-appear {
+  animation: trap-appear 0.9s ease-out forwards;
+}
+
+@keyframes trap-appear {
+  0% {
+    opacity: 0;
+    transform: translateX(6px) scale(0.85);
+    border-color: rgba(155, 230, 195, 0.75);
+    box-shadow: 0 0 12px rgba(155, 230, 195, 0.45);
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(0) scale(1.06);
+    color: #e6eee9;
+    box-shadow: 0 0 14px rgba(155, 230, 195, 0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    box-shadow: none;
+  }
 }
 
 /* ── Act 2C: Tight-Beam Full-Screen Blackout ────────────────────── */
@@ -494,53 +532,37 @@ body.magic-page::before {
   cursor: not-allowed;
 }
 
-/* ── Act 3A: Physical Dual-Channel Gravity Seesaw ───────────────── */
-.slider-dock {
-  width: min(92vw, 48rem);
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
-  animation: card-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@media (min-width: 760px) {
-  .slider-dock {
-    grid-template-columns: 1fr 1fr;
-    gap: 1.75rem;
-  }
-}
-
+/* ── Act 3A: Dual-Channel Gravity Seesaw (Thumb Colliders) ──────── */
 .slider-wrap {
-  border: 1px solid rgba(212, 220, 215, 0.22);
-  background: rgba(6, 9, 8, 0.96);
+  border: 1px solid rgba(212, 220, 215, 0.18);
+  background: #060908;
   padding: 1.05rem 1.2rem;
-  transform-origin: center center;
-  transition: transform 0.14s ease-out, opacity 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.slider-wrap.zero-g-card {
-  animation: zero-g-float 5.2s ease-in-out infinite;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 24px rgba(59, 92, 77, 0.18);
-}
-
-.slider-wrap.slider-hit {
-  border-color: #9be6c3 !important;
-  box-shadow: 0 0 22px rgba(155, 230, 195, 0.32);
+  transition: opacity 0.25s ease, border-color 0.25s ease;
 }
 
 .slider-wrap.channel-locked {
-  opacity: 0.42;
+  opacity: 0.38;
   pointer-events: none;
 }
 
 .slider-wrap.channel-done {
-  border-color: rgba(143, 163, 153, 0.55);
-  opacity: 0.78;
+  border-color: rgba(143, 163, 153, 0.5);
+  opacity: 0.72;
 }
 
 .slider-beam {
-  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: center center;
+}
+
+.slider-beam.thumb-hit .magic-range::-webkit-slider-thumb {
+  background: #9be6c3;
+  box-shadow: 0 0 14px rgba(155, 230, 195, 0.9);
+}
+
+.slider-beam.thumb-hit .magic-range::-moz-range-thumb {
+  background: #9be6c3;
+  box-shadow: 0 0 14px rgba(155, 230, 195, 0.9);
 }
 
 .magic-range {
