@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="noir-metal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>404 // MRChix</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Oswald:wght@500;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <!-- Matter.js 2D rigid-body collision engine -->
+  <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='magic/stage.css') }}" />
+</head>
+<body class="magic-page bg-base-100 text-base-content min-h-screen antialiased selection:bg-primary selection:text-primary-content">
+
+  <!-- Background 2D Canvas -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Detached Matter.js rigid-body DOM debris layer -->
+  <div id="debris-layer" aria-hidden="true"></div>
+
+  <!-- Top edge flash when user tries to reach browser tab close button -->
+  <div id="top-danger-bar" class="top-danger-bar" aria-hidden="true"></div>
+
+  <!-- Act 2C: Full-screen blackout room beneath radial flashlight mask -->
+  <div id="dark-room-layer" class="dark-room-layer hidden">
+    <div id="dark-whisper-1" class="dark-whisper"></div>
+    <div id="dark-whisper-2" class="dark-whisper"></div>
+    <div id="dark-whisper-3" class="dark-whisper"></div>
+    <button type="button" id="decoy-switch-1" class="light-switch-btn decoy-switch-btn btn btn-metal-primary font-mono text-xs uppercase tracking-[0.18em]"></button>
+    <button type="button" id="decoy-switch-2" class="light-switch-btn decoy-switch-btn btn btn-metal-primary font-mono text-xs uppercase tracking-[0.18em]"></button>
+    <button type="button" id="light-switch" class="light-switch-btn btn btn-metal-primary font-mono text-xs uppercase tracking-[0.18em]">
+      ⚡ LIGHTS: OFF
+    </button>
+  </div>
+  <div id="darkness-overlay" class="darkness-overlay hidden" aria-hidden="true"></div>
+
+  <!-- Exit-intent / Back-button / Easter-egg alert banner -->
+  <div id="exit-alert" class="exit-alert" role="status" aria-live="polite"></div>
+
+  <!-- Top Navigation / HUD -->
+  <header class="magic-header border-b border-base-content/20 bg-base-100/85 backdrop-blur-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" id="brand-trap" class="flex items-center gap-2 font-display font-bold text-lg tracking-[0.2em] uppercase text-base-content hover:text-accent transition-colors shrink-0 cursor-pointer bg-transparent border-0 p-0">
+          <span class="text-primary">†</span>
+          <span>MRChix</span>
+        </button>
+        <span class="text-base-content/25 font-mono text-xs hidden sm:inline">//</span>
+
+        <!-- Yandex User Badge (draggable physical key in Act 3C) -->
+        <button type="button" id="user-badge" class="user-badge-pill font-mono text-[11px] uppercase tracking-[0.14em]">
+          <span class="status status-primary"></span>
+          <span class="truncate max-w-[140px] sm:max-w-[200px]" id="user-badge-label">{{ user.display_name }}</span>
+          <span class="badge-tag">YANDEX ID</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="gravity-toggle" class="hud-pill font-mono text-[10px] uppercase tracking-[0.16em]">
+          GRAVITY: ON
+        </button>
+
+        <button type="button" id="audio-toggle" class="hud-pill font-mono text-[10px] uppercase tracking-[0.16em]">
+          SFX: ON
+        </button>
+
+        <div id="lang-join" class="join border border-base-content/20 bg-base-200">
+          <button type="button" data-lang-btn="ru" class="join-item btn btn-xs font-mono tracking-wider px-2">RU</button>
+          <button type="button" data-lang-btn="en" class="join-item btn btn-xs font-mono tracking-wider px-2">EN</button>
+        </div>
+
+        <button type="button" id="exit-btn" class="hud-pill font-mono text-[10px] uppercase tracking-[0.14em] opacity-65 hover:opacity-100">
+          EXIT
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main id="stage-main" class="stage-main">
+
+    <!-- Narrator & Core Stage Card -->
+    <section id="stage-card" class="stage-card card-noir border border-base-content/20 bg-base-200/95 p-7 sm:p-10 w-full max-w-xl space-y-6">
+      <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-base-content/55">
+        <span id="stage-kicker">STATUS // 404</span>
+        <span class="text-primary">†</span>
+      </div>
+
+      <h1 id="stage-code" class="font-display text-3xl sm:text-5xl font-bold uppercase tracking-wide leading-[1.15] text-base-content"></h1>
+
+      <div class="narrator-box border-l-2 border-primary/70 pl-4 py-1 min-h-[72px]">
+        <p id="narrator-text" class="font-mono text-xs sm:text-sm text-base-content/85 leading-relaxed"></p>
+      </div>
+
+      <!-- Dynamic Act Interaction Area -->
+      <div id="act-area" class="pt-2"></div>
+    </section>
+
+    <!-- Act 3B: Reworked 2-Phase 99% Stopper + Optical Scanner Dock -->
+    <section id="stuck-dock" class="stuck-dock card-noir border border-base-content/25 bg-base-200/95 p-5 sm:p-7 space-y-4 hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase tracking-[0.2em]">
+        <span id="stuck-label" class="text-base-content/75">ЗАГРУЗКА МАГИИ</span>
+        <div class="flex items-center gap-3">
+          <span id="stuck-scanner-badge" class="stuck-scanner-badge" data-scan="idle">0x99</span>
+          <span id="stuck-pct" class="text-accent text-base font-semibold">0%</span>
+        </div>
+      </div>
+      <div id="stuck-track" class="stuck-track" data-scan="idle">
+        <div id="stuck-fill" class="stuck-fill">
+          <div id="stuck-handle" class="stuck-handle" aria-label="Progress edge"></div>
+        </div>
+        <button type="button" id="stuck-stopper" class="stuck-stopper hidden" aria-label="Armored 99% stopper">
+          <span class="stopper-bolt stopper-bolt-t">×</span>
+          <span id="stuck-stopper-text">99%</span>
+          <span class="stopper-bolt stopper-bolt-b">×</span>
+        </button>
+        <div id="stuck-scan-beam" class="stuck-scan-beam" aria-hidden="true"></div>
+        <span class="stuck-end-mark">100%</span>
+      </div>
+    </section>
+
+    <!-- Act 3C: Full-Screen Diagonal Vault Lock Dock -->
+    <section id="vault-dock" class="vault-dock card-noir border border-accent/40 bg-base-200/95 p-6 sm:p-7 space-y-4 hidden">
+      <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-accent">
+        <span id="vault-kicker">VAULT // FINAL LOCK</span>
+        <span class="status status-primary animate-pulse"></span>
+      </div>
+      <div id="vault-dropzone" class="key-dropzone space-y-3">
+        <div id="vault-label" class="font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/60"></div>
+        <input type="text" id="key-input" class="key-input" autocomplete="off" />
+        <div id="key-status" class="font-mono text-[10px] uppercase tracking-[0.14em] text-base-content/50 min-h-[16px]"></div>
+      </div>
+    </section>
+
+    <!-- Act 4: Minimalist Finale Card -->
+    <section id="finale-card" class="finale-card card-noir border border-accent/60 bg-base-200/95 p-7 sm:p-8 w-full max-w-lg space-y-6 hidden">
+      <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+        <div class="flex items-center gap-2">
+          <span class="status status-primary animate-pulse"></span>
+          <span id="finale-kicker">ДОСТУП ОТКРЫТ // /magic</span>
+        </div>
+        <span id="finale-code" class="text-base-content/65"></span>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <div id="finale-avatar-wrap" class="shrink-0"></div>
+        <div class="space-y-1 min-w-0">
+          <h2 id="finale-verdict-title" class="font-display text-2xl sm:text-3xl uppercase tracking-wide text-base-content leading-tight"></h2>
+          <div id="finale-user-line" class="font-mono text-xs text-accent tracking-wider truncate"></div>
+        </div>
+      </div>
+
+      <p id="finale-verdict-summary" class="font-mono text-xs sm:text-sm text-base-content/80 leading-relaxed border-l-2 border-primary pl-3.5 py-0.5"></p>
+
+      <div id="finale-stats" class="grid grid-cols-2 border border-base-content/20 bg-base-100/70"></div>
+
+      <div class="flex flex-wrap gap-3 pt-1">
+        <button type="button" id="btn-replay" class="btn btn-metal-primary font-mono text-xs uppercase tracking-[0.18em]">
+          <span>↺</span>
+          <span id="btn-replay-label">Пройти заново</span>
+        </button>
+        <a href="/" class="btn btn-metal font-mono text-xs uppercase tracking-[0.18em]">
+          <span>←</span>
+          <span id="btn-home-label">В архив</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating drag ghost for Yandex Badge -->
+  <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+
+  <script type="module" src="{{ url_for('static', filename='magic/stage_app.js') }}"></script>
+</body>
+</html>

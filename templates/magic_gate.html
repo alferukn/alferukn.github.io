@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="noir-metal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ACCESS RESTRICTED // MRChix</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Oswald:wght@500;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet" />
+
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css" />
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body class="bg-base-100 text-base-content min-h-screen antialiased selection:bg-primary selection:text-primary-content flex items-center justify-center px-4 py-10">
+
+  <main class="w-full max-w-lg">
+    <div class="card-noir border border-base-content/20 bg-base-200 p-8 sm:p-10 space-y-7">
+
+      <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.25em] text-base-content/60">
+        <div class="flex items-center gap-2.5">
+          <span class="status status-primary animate-pulse"></span>
+          <span data-gate="status"></span>
+        </div>
+        <span class="text-primary">†</span>
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-4xl font-bold uppercase tracking-wide leading-tight text-base-content">
+        ACCESS RESTRICTED <span class="text-base-content/40">// /magic</span>
+      </h1>
+
+      {% if auth_error %}
+      <div role="alert" class="border border-error bg-error/20 text-error-content px-4 py-3 font-mono text-xs leading-relaxed" data-gate="error"></div>
+      {% endif %}
+
+      <p class="text-sm text-base-content/75 leading-relaxed" data-gate="desc"></p>
+
+      <div class="flex flex-col gap-4 pt-1">
+        <a href="/auth/yandex" class="btn btn-metal-primary w-full font-mono text-xs uppercase tracking-[0.2em]">
+          <span>†</span>
+          <span data-gate="login"></span>
+        </a>
+
+        {% if dev_mock_auth %}
+        <a href="/auth/dev-login" class="self-center font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/35 hover:text-accent transition-colors">[ DEV BYPASS ]</a>
+        {% endif %}
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const GATE_TEXT = {
+      ru: {
+        status: "Доступ закрыт",
+        desc: "Протокол засекречен. Для допуска необходимо подтвердить личность оператора через Яндекс ID. Без идентификации архив остаётся запечатанным.",
+        error: "[ ОШИБКА ] Авторизация не удалась. Проверьте данные и повторите попытку.",
+        login: "Войти через Яндекс ID"
+      },
+      en: {
+        status: "Access Denied",
+        desc: "This protocol is classified. Operator identity must be confirmed via Yandex ID to proceed. Without identification the archive remains sealed.",
+        error: "[ ERROR ] Authorization failed. Check your credentials and try again.",
+        login: "Sign in with Yandex ID"
+      }
+    };
+
+    (function () {
+      const lang = localStorage.getItem("site_lang") || "ru";
+      const dict = GATE_TEXT[lang] || GATE_TEXT.ru;
+      document.documentElement.setAttribute("lang", lang in GATE_TEXT ? lang : "ru");
+      document.querySelectorAll("[data-gate]").forEach((el) => {
+        const key = el.getAttribute("data-gate");
+        if (dict[key] !== undefined) el.textContent = dict[key];
+      });
+    })();
+  </script>
+</body>
+</html>

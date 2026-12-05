@@ -13,7 +13,7 @@
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 
 <body class="bg-base-100 text-base-content min-h-screen antialiased selection:bg-primary selection:text-primary-content">
@@ -33,6 +33,12 @@
             <li><a href="#interests" data-i18n="nav_interests"></a></li>
             <li><a href="#projects" data-i18n="nav_projects"></a></li>
             <li><a href="#contacts" data-i18n="nav_contacts"></a></li>
+            <li>
+              <a href="/magic" class="hover:text-base-content hover:bg-base-200/80 flex items-center gap-2">
+                <span class="status status-primary animate-pulse"></span>
+                <span data-i18n="nav_magic"></span>
+              </a>
+            </li>
           </ul>
         </div>
 
@@ -48,6 +54,12 @@
           <li><a href="#interests" class="hover:text-base-content hover:bg-base-200/80" data-i18n="nav_interests"></a></li>
           <li><a href="#projects" class="hover:text-base-content hover:bg-base-200/80" data-i18n="nav_projects"></a></li>
           <li><a href="#contacts" class="hover:text-base-content hover:bg-base-200/80" data-i18n="nav_contacts"></a></li>
+          <li>
+            <a href="/magic" class="hover:text-base-content hover:bg-base-200/80 flex items-center gap-2">
+              <span class="status status-primary animate-pulse"></span>
+              <span data-i18n="nav_magic"></span>
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -91,7 +103,7 @@
         <div class="lg:col-span-5 order-1 lg:order-2">
           <div class="card-noir relative border border-base-content/20 bg-base-200 p-1.5">
             <div class="noir-photo-wrap aspect-[4/5] overflow-hidden group">
-              <img src="images/hero.jpg" alt="Portrait"
+              <img src="{{ url_for('static', filename='images/hero.jpg') }}" alt="Portrait"
                    class="w-full h-full object-cover object-[50%_35%] noir-photo group-hover:scale-105" />
             </div>
           </div>
@@ -111,7 +123,7 @@
         <div class="lg:col-span-5">
           <div class="card-noir border border-base-content/20 bg-base-200 p-1.5">
             <div class="noir-photo-wrap aspect-[4/3] overflow-hidden group">
-              <img src="images/dogs.jpg" alt="Forest with dogs"
+              <img src="{{ url_for('static', filename='images/dogs.jpg') }}" alt="Forest with dogs"
                    class="w-full h-full object-cover object-center noir-photo group-hover:scale-105" />
             </div>
           </div>
@@ -201,21 +213,21 @@
 
         <div class="card-noir border border-base-content/20 bg-base-200 p-1.5">
           <div class="noir-photo-wrap aspect-[3/4] overflow-hidden group">
-            <img src="images/moto-jump.jpg" alt="Enduro jump"
+            <img src="{{ url_for('static', filename='images/moto-jump.jpg') }}" alt="Enduro jump"
                  class="w-full h-full object-cover object-center noir-photo group-hover:scale-105" />
           </div>
         </div>
 
         <div class="card-noir border border-base-content/20 bg-base-200 p-1.5">
           <div class="noir-photo-wrap aspect-[3/4] overflow-hidden group">
-            <img src="images/moto-forest.jpg" alt="Hard enduro in forest"
+            <img src="{{ url_for('static', filename='images/moto-forest.jpg') }}" alt="Hard enduro in forest"
                  class="w-full h-full object-cover object-center noir-photo group-hover:scale-105" />
           </div>
         </div>
 
         <div class="card-noir border border-base-content/20 bg-base-200 p-1.5">
           <div class="noir-photo-wrap aspect-[3/4] overflow-hidden group">
-            <img src="images/moto-stoppie.jpg" alt="Enduro stoppie"
+            <img src="{{ url_for('static', filename='images/moto-stoppie.jpg') }}" alt="Enduro stoppie"
                  class="w-full h-full object-cover object-center noir-photo group-hover:scale-105" />
           </div>
         </div>
@@ -241,12 +253,28 @@
             <p class="text-sm text-base-content/75 leading-relaxed" data-i18n="proj1_desc"></p>
           </div>
 
-          <a href="https://sourcecraft.dev/drag311/miminet?rev=feat%2Fai-pipeline" target="_blank" rel="noopener noreferrer"
+<a href="https://sourcecraft.dev/drag311/miminet?rev=feat%2Fai-pipeline" target="_blank" rel="noopener noreferrer"
              class="btn btn-metal px-6 font-mono text-xs uppercase tracking-[0.2em] shrink-0 self-start md:self-end">
             <span>SourceCraft</span>
             <span>↗</span>
           </a>
         </div>
+      </article>
+
+      <article class="md:col-span-2 card card-border card-noir bg-base-200 border-base-content/20 p-6 sm:p-8 flex flex-col justify-between gap-6 hover:border-accent/50 transition-colors">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.18em]">
+            <span class="text-accent">02</span>
+            <span class="text-base-content/50" data-i18n="proj3_status"></span>
+          </div>
+
+          <h3 class="font-display text-2xl sm:text-3xl uppercase tracking-wide text-base-content" data-i18n="proj3_title"></h3>
+          <p class="text-sm text-base-content/75 leading-relaxed" data-i18n="proj3_desc"></p>
+        </div>
+
+        <a href="/magic" class="btn btn-metal-primary font-mono text-xs uppercase tracking-[0.2em] self-start mt-2">
+          <span data-i18n="proj3_btn"></span>
+        </a>
       </article>
     </section>
 
@@ -308,6 +336,6 @@
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

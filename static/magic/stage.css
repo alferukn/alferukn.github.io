@@ -1,0 +1,868 @@
+/* ─── stage.css ─────────────────────────────────────────────────────
+   Full-viewport noir-metal fourth-wall stage.
+*/
+
+.hidden {
+  display: none !important;
+}
+
+body.magic-page {
+  overflow: hidden;
+  background-color: #040505;
+  background-image: radial-gradient(ellipse 75% 55% at 50% 42%, rgba(59, 92, 77, 0.14), transparent 74%);
+}
+
+body.magic-page::before {
+  display: none !important;
+}
+
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1;
+  pointer-events: none;
+}
+
+#debris-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* ── Top Perimeter Tab-Close Warning Glow ───────────────────────── */
+.top-danger-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #c96868 20%, #e07a7a 50%, #c96868 80%, transparent);
+  box-shadow: 0 4px 28px 6px rgba(185, 58, 58, 0.7);
+  transition: opacity 0.22s ease;
+}
+
+.top-danger-bar.flash {
+  opacity: 1;
+}
+
+.magic-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+}
+
+.stage-main {
+  position: relative;
+  z-index: 20;
+  min-height: 100vh;
+  width: 100%;
+  height: 100vh;
+  padding: 5.5rem 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  overflow-y: auto;
+}
+
+.stage-main.mode-finale {
+  z-index: 32;
+}
+
+.stage-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+  transform-origin: center center;
+}
+
+.stage-card.zero-g-card {
+  animation: zero-g-float 5.2s ease-in-out infinite;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(59, 92, 77, 0.18);
+}
+
+@keyframes zero-g-float {
+  0%, 100% { transform: translateY(0px) rotate(-0.35deg); }
+  50%      { transform: translateY(-9px) rotate(0.45deg); }
+}
+
+.stage-main.mode-stuck {
+  justify-content: center;
+  gap: 2.25rem;
+}
+
+.stage-main.mode-vault {
+  max-width: 82rem;
+  margin: 0 auto;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+@media (min-width: 860px) {
+  .stage-main.mode-vault {
+    justify-content: space-between;
+    padding: 5.75rem 3.5rem 3.25rem;
+  }
+
+  .stage-main.mode-vault .stage-card {
+    align-self: flex-start;
+    max-width: 28rem;
+  }
+
+  .stage-main.mode-vault .vault-dock {
+    align-self: flex-end;
+  }
+}
+
+/* ── Breakable 404 digits ───────────────────────────────────────── */
+.breakable-digit {
+  display: inline-block;
+  cursor: pointer;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.breakable-digit:hover {
+  color: #8fa399;
+  transform: translateY(-2px) rotate(-4deg);
+}
+
+/* ── HUD Controls ───────────────────────────────────────────────── */
+.hud-pill {
+  border: 1px solid rgba(212, 220, 215, 0.2);
+  background: rgba(9, 12, 11, 0.9);
+  color: rgba(212, 220, 215, 0.78);
+  padding: 0.3rem 0.55rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.2s;
+  white-space: nowrap;
+}
+
+.hud-pill:hover {
+  border-color: var(--color-accent, #8fa399);
+  color: #e6eee9;
+}
+
+.hud-pill.gravity-off {
+  border-color: #8fa399;
+  background: rgba(59, 92, 77, 0.35);
+  color: #e6eee9;
+}
+
+.hud-pill.gravity-locked {
+  border-color: #9e3b3b;
+  color: #f2e4e4;
+}
+
+.hud-pill.shake {
+  animation: shake-x 0.26s ease;
+}
+
+.hud-pill.exit-hinged {
+  transform-origin: 90% 15%;
+  transform: rotate(-22deg);
+  border-color: #9e3b3b;
+  color: #f2e4e4;
+}
+
+.hud-pill.exit-broken {
+  opacity: 0.25;
+  border-style: dashed;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.user-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(212, 220, 215, 0.22);
+  background: rgba(9, 12, 11, 0.95);
+  color: #d4dcd7;
+  padding: 0.28rem 0.6rem;
+  cursor: default;
+  transition: border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  user-select: none;
+  touch-action: none;
+}
+
+.user-badge-pill .badge-tag {
+  font-size: 9px;
+  color: #8fa399;
+  opacity: 0.75;
+  padding-left: 0.35rem;
+  border-left: 1px solid rgba(212, 220, 215, 0.15);
+}
+
+.user-badge-pill.is-key-ready {
+  cursor: grab;
+}
+
+.user-badge-pill.is-key-ready:hover {
+  border-color: #8fa399;
+  color: #e6eee9;
+}
+
+.user-badge-pill.is-key-ready:active {
+  cursor: grabbing;
+}
+
+.user-badge-pill.tug-nudge {
+  animation: tug-down 0.28s ease;
+}
+
+.user-badge-pill.key-consumed {
+  opacity: 0.35;
+  border-style: dashed;
+}
+
+@keyframes tug-down {
+  0%, 100% { transform: translate(0, 0); }
+  45%      { transform: translate(4px, 7px) rotate(3deg); }
+}
+
+/* ── Alert Banner ───────────────────────────────────────────────── */
+.exit-alert {
+  position: fixed;
+  top: 3.85rem;
+  left: 50%;
+  transform: translate(-50%, -18px);
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  background: #140a0a;
+  border: 1px solid #9e3b3b;
+  color: #f2e4e4;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  padding: 0.65rem 1.1rem;
+  max-width: min(92vw, 580px);
+  text-align: center;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.75);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.exit-alert.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ── Act 1: Stubborn Button & 4-Screw Cover Plate ───────────────── */
+.button-stage {
+  position: relative;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.btn-cracked {
+  animation: shake-x 0.24s ease;
+  border-color: rgba(143, 163, 153, 0.65) !important;
+}
+
+.btn-hinged {
+  transform-origin: 8% 18%;
+  animation: hinge-swing 2.1s ease-in-out infinite;
+}
+
+@keyframes hinge-swing {
+  0%   { transform: rotate(22deg); }
+  50%  { transform: rotate(30deg); }
+  100% { transform: rotate(22deg); }
+}
+
+.secret-slot {
+  position: relative;
+  width: 100%;
+  min-height: 102px;
+  border: 1px dashed rgba(143, 163, 153, 0.35);
+  background: #030404;
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow: visible;
+}
+
+.slot-lost {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(143, 163, 153, 0.5);
+  animation: pulse-opacity 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-opacity {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 0.85; }
+}
+
+.cover-plate {
+  --plate-angle: 0deg;
+  position: absolute;
+  inset: -4px;
+  z-index: 8;
+  background: repeating-linear-gradient(
+    -45deg,
+    #0e1311,
+    #0e1311 10px,
+    #141b18 10px,
+    #141b18 20px
+  );
+  border: 1px solid rgba(143, 163, 153, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(212, 220, 215, 0.8);
+  cursor: default;
+  user-select: none;
+  transform: rotate(var(--plate-angle));
+  transition: transform 0.22s ease;
+}
+
+.cover-plate.slam-in {
+  animation: plate-slam 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.cover-plate.plate-knock {
+  animation: plate-knock 0.2s ease;
+}
+
+@keyframes plate-slam {
+  0%   { transform: translateY(-48px) scale(1.04); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes plate-knock {
+  0%, 100% { transform: rotate(var(--plate-angle)) translateX(0); }
+  30%      { transform: rotate(var(--plate-angle)) translateX(-3px); }
+  70%      { transform: rotate(var(--plate-angle)) translateX(3px); }
+}
+
+.screw-btn {
+  --screw-rot: 0deg;
+  position: absolute;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  border: 1px solid rgba(143, 163, 153, 0.65);
+  background: #060908;
+  color: #8fa399;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transform: rotate(var(--screw-rot));
+  transition: transform 0.16s ease, border-color 0.16s, color 0.16s;
+}
+
+.screw-btn:hover {
+  border-color: #e6eee9;
+  color: #ffffff;
+}
+
+.screw-tl { top: 8px; left: 10px; }
+.screw-tr { top: 8px; right: 10px; }
+.screw-bl { bottom: 8px; left: 10px; }
+.screw-br { bottom: 8px; right: 10px; }
+
+/* ── Act 2: Full-Screen Runaway Button, Decoys & Traps ──────────── */
+.runaway-btn,
+.decoy-btn {
+  position: fixed;
+  z-index: 46;
+  margin: 0;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78), 0 0 22px rgba(59, 92, 77, 0.42);
+}
+
+.runaway-btn {
+  transition:
+    left 0.22s cubic-bezier(0.18, 0.96, 0.32, 1),
+    top 0.22s cubic-bezier(0.18, 0.96, 0.32, 1),
+    transform 0.14s ease;
+}
+
+.runaway-btn.dash-pop {
+  transform: scale(1.06);
+}
+
+.header-trap-btn {
+  color: rgba(212, 220, 215, 0.82);
+}
+
+.header-trap-btn:hover {
+  background: rgba(59, 92, 77, 0.45) !important;
+  color: #ffffff !important;
+}
+
+.word-trap {
+  display: inline-block;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: color 0.15s, background 0.15s;
+  animation: micro-shiver 4.5s infinite;
+}
+
+.word-trap:hover {
+  background: rgba(59, 92, 77, 0.35);
+  color: #ffffff;
+}
+
+@keyframes micro-shiver {
+  0%, 93%, 100% { transform: translate(0, 0); }
+  95% { transform: translate(-1px, 0.5px); }
+  97% { transform: translate(1px, -0.5px); }
+}
+
+/* ── Act 2C: Tight-Beam Full-Screen Blackout ────────────────────── */
+.dark-room-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  background: #020303;
+  touch-action: none;
+}
+
+.darkness-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: radial-gradient(
+    circle 105px at var(--mx, 50vw) var(--my, 50vh),
+    rgba(4, 5, 5, 0) 0%,
+    rgba(4, 5, 5, 0.35) 58%,
+    rgba(2, 3, 3, 0.996) 100%
+  );
+  transition: opacity 0.08s linear;
+}
+
+.darkness-overlay.flicker {
+  opacity: 0.72;
+}
+
+.dark-whisper {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(143, 163, 153, 0.48);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.light-switch-btn {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 22px rgba(59, 92, 77, 0.55);
+}
+
+.decoy-switch-btn.blown {
+  border-color: #9e3b3b !important;
+  background: #140a0a !important;
+  color: #c96868 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}
+
+/* ── Act 3A: Dual-Channel Gravity Seesaw ────────────────────────── */
+.slider-wrap {
+  border: 1px solid rgba(212, 220, 215, 0.18);
+  background: #060908;
+  padding: 1.05rem 1.2rem;
+  transition: opacity 0.25s ease, border-color 0.25s ease;
+}
+
+.slider-wrap.channel-locked {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.slider-wrap.channel-done {
+  border-color: rgba(143, 163, 153, 0.5);
+  opacity: 0.72;
+}
+
+.slider-beam {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
+}
+
+.magic-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: #17211d;
+  border: 1px solid rgba(143, 163, 153, 0.35);
+  outline: none;
+  cursor: pointer;
+}
+
+.magic-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 24px;
+  background: #8fa399;
+  border: 1px solid #e6eee9;
+  cursor: grab;
+}
+
+.magic-range::-moz-range-thumb {
+  width: 18px;
+  height: 24px;
+  border-radius: 0;
+  background: #8fa399;
+  border: 1px solid #e6eee9;
+  cursor: grab;
+}
+
+/* ── Act 3B: Reworked 99% Stopper + Red-Light Scanner Dock ──────── */
+.stuck-dock {
+  width: min(92vw, 1080px);
+  animation: card-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.stuck-scanner-badge {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid rgba(212, 220, 215, 0.22);
+  background: #060908;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(212, 220, 215, 0.65);
+  transition: border-color 0.16s, background 0.16s, color 0.16s;
+}
+
+.stuck-scanner-badge[data-scan="clamped"] {
+  border-color: rgba(201, 104, 104, 0.65);
+  background: rgba(107, 44, 44, 0.25);
+  color: #f2e4e4;
+}
+
+.stuck-scanner-badge[data-scan="clear"] {
+  border-color: rgba(143, 163, 153, 0.65);
+  background: rgba(59, 92, 77, 0.28);
+  color: #9be6c3;
+}
+
+.stuck-scanner-badge[data-scan="warn"] {
+  border-color: #c29d4b;
+  background: rgba(122, 104, 69, 0.38);
+  color: #f7e6b5;
+}
+
+.stuck-scanner-badge[data-scan="red"] {
+  border-color: #d45d5d;
+  background: rgba(158, 59, 59, 0.45);
+  color: #fff0f0;
+}
+
+.stuck-track {
+  position: relative;
+  width: 100%;
+  height: 40px;
+  border: 1px solid rgba(143, 163, 153, 0.4);
+  background: #030404;
+  overflow: visible;
+  user-select: none;
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.stuck-track[data-scan="warn"] {
+  border-color: #c29d4b;
+  box-shadow: 0 0 18px rgba(194, 157, 75, 0.32);
+}
+
+.stuck-track[data-scan="red"] {
+  border-color: #d45d5d;
+  box-shadow: 0 0 26px rgba(185, 58, 58, 0.65), inset 0 0 20px rgba(185, 58, 58, 0.35);
+}
+
+.stuck-track.shake {
+  animation: shake-x 0.24s ease;
+}
+
+.stuck-fill {
+  position: relative;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #162921 0%, #3b5c4d 82%, #8fa399 100%);
+  transition: width 0.08s linear;
+}
+
+.stuck-handle {
+  position: absolute;
+  top: 0;
+  right: -10px;
+  bottom: 0;
+  width: 20px;
+  background: transparent;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.stuck-handle.handle-ready {
+  pointer-events: auto;
+  cursor: ew-resize;
+}
+
+.stuck-handle.handle-ready::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 8px;
+  width: 3px;
+  background: #9be6c3;
+  box-shadow: 0 0 12px rgba(155, 230, 195, 0.85);
+  transition: background 0.14s, box-shadow 0.14s;
+}
+
+.stuck-track[data-scan="red"] .stuck-handle.handle-ready::after {
+  background: #f28d8d;
+  box-shadow: 0 0 14px rgba(212, 93, 93, 0.9);
+}
+
+/* Armored steel stopper blocking the bar at 99% */
+.stuck-stopper {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 70%;
+  transform: translateX(-18%);
+  width: 58px;
+  z-index: 6;
+  border: 1px solid #c96868;
+  background: repeating-linear-gradient(
+    -45deg,
+    #1c0d0d,
+    #1c0d0d 7px,
+    #2b1212 7px,
+    #2b1212 14px
+  );
+  color: #f2e4e4;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: not-allowed;
+  box-shadow: 0 0 18px rgba(158, 59, 59, 0.45);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.stuck-stopper.cracked {
+  border-color: #f0a16b;
+  transform: translateX(-18%) rotate(5deg);
+  box-shadow: 0 0 22px rgba(240, 161, 107, 0.55);
+}
+
+.stuck-stopper.shake {
+  animation: stopper-shake 0.22s ease;
+}
+
+@keyframes stopper-shake {
+  0%, 100% { transform: translateX(-18%); }
+  30%      { transform: translateX(-24%); }
+  70%      { transform: translateX(-12%); }
+}
+
+.stopper-bolt {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: rgba(242, 228, 228, 0.7);
+  line-height: 1;
+}
+
+.stopper-bolt-t { top: 3px; }
+.stopper-bolt-b { bottom: 3px; }
+
+.stuck-scan-beam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 70%;
+  right: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(212, 93, 93, 0.08) 0px,
+    rgba(212, 93, 93, 0.34) 12px,
+    rgba(212, 93, 93, 0.08) 24px
+  );
+  transition: opacity 0.14s ease;
+}
+
+.stuck-track[data-scan="red"] .stuck-scan-beam {
+  opacity: 1;
+  animation: scan-sweep 0.55s linear infinite;
+}
+
+@keyframes scan-sweep {
+  from { background-position: 0 0; }
+  to   { background-position: 48px 0; }
+}
+
+.stuck-end-mark {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: rgba(212, 220, 215, 0.3);
+  pointer-events: none;
+}
+
+/* ── Act 3C: Diagonal Vault Dock ────────────────────────────────── */
+.vault-dock {
+  width: 100%;
+  max-width: 28rem;
+  animation: card-rise 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.key-dropzone {
+  border: 1px dashed rgba(143, 163, 153, 0.45);
+  background: #050807;
+  padding: 1.05rem;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+
+.key-dropzone.drag-over {
+  border-style: solid;
+  border-color: #9be6c3;
+  background: rgba(59, 92, 77, 0.26);
+  box-shadow: 0 0 28px rgba(59, 92, 77, 0.5);
+}
+
+.key-dropzone.shake {
+  animation: shake-x 0.32s ease;
+  border-color: #9e3b3b;
+}
+
+.key-input {
+  width: 100%;
+  background: #040505;
+  border: 1px solid rgba(212, 220, 215, 0.2);
+  color: #8fa399;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  padding: 0.65rem 0.85rem;
+  outline: none;
+}
+
+.key-input:focus {
+  border-color: #8fa399;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-3deg);
+  border: 1px solid #9be6c3;
+  background: rgba(15, 28, 23, 0.96);
+  color: #e6eee9;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  padding: 0.4rem 0.75rem;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 18px rgba(143, 163, 153, 0.45);
+  white-space: nowrap;
+}
+
+/* ── Physics Debris Pieces ──────────────────────────────────────── */
+.debris-piece {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: center center;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  will-change: transform;
+  cursor: grab;
+}
+
+.debris-piece:active {
+  cursor: grabbing;
+}
+
+.junk-tile {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(143, 163, 153, 0.5);
+  background: linear-gradient(180deg, #101714 0%, #070a09 100%);
+  color: #d4dcd7;
+  font-family: 'Oswald', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.08em;
+}
+
+/* ── Act 4: Minimalist Finale Card ──────────────────────────────── */
+.finale-card {
+  animation: card-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.avatar-monogram {
+  width: 68px;
+  height: 68px;
+  border: 1px solid rgba(143, 163, 153, 0.45);
+  background: #060908;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'UnifrakturMaguntia', serif;
+  font-size: 1.9rem;
+  color: #8fa399;
+}
+
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  25%      { transform: translateX(-6px); }
+  50%      { transform: translateX(6px); }
+  75%      { transform: translateX(-4px); }
+}
+
+@keyframes card-rise {
+  0%   { opacity: 0; transform: translateY(18px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}

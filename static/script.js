@@ -24,6 +24,12 @@ const TRANSLATIONS = {
     nav_interests: "02 // Увлечения",
     nav_projects: "03 // Проекты",
     nav_contacts: "04 // Контакты",
+    nav_magic: "05 // [???]",
+
+    proj3_status: "Секретный протокол",
+    proj3_title: "CLASSIFIED — Секретный протокол /magic",
+    proj3_desc: "За гранью известного. Секретный проект, доступный только посвящённым. Перейди по ссылке, если готов увидеть истину.",
+    proj3_btn: "† Открыть /magic",
 
     hero_kicker: "MRChix // Личный архив",
     full_name: "Алферук Николай Сергеевич",
@@ -77,6 +83,12 @@ const TRANSLATIONS = {
     nav_interests: "02 // Interests",
     nav_projects: "03 // Projects",
     nav_contacts: "04 // Contacts",
+    nav_magic: "05 // [???]",
+
+    proj3_status: "Classified Protocol",
+    proj3_title: "CLASSIFIED — Secret Protocol /magic",
+    proj3_desc: "Beyond the known. A secret project accessible only to the initiated. Follow the link if you're ready to see the truth.",
+    proj3_btn: "† Open /magic",
 
     hero_kicker: "MRChix // Personal Archive",
     full_name: "Nikolai Alferuk",
