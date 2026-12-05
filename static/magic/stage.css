@@ -839,7 +839,7 @@ body.magic-page::before {
 
 /* ── Act 4: Minimalist Finale Card ──────────────────────────────── */
 .finale-card {
-  animation: card-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: card-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .avatar-monogram {

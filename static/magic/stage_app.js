@@ -28,6 +28,7 @@ let typeTimer = null;
 let finaleReport = null;
 let sliderRollRaf = null;
 let chaseStep = 0;
+let runStartedAt = performance.now();
 let darkSwitchMovesLeft = 1;
 let channelADone = false;
 let stuckPhase = "LOADING";
@@ -1806,6 +1807,63 @@ const finishBadgeDrag = (e) => {
 window.addEventListener("pointerup", finishBadgeDrag);
 window.addEventListener("pointercancel", finishBadgeDrag);
 
+function buildLocalFallbackReport() {
+  const durationSec = Number(
+    Math.max(1.0, Math.min(3600.0, (performance.now() - runStartedAt) / 1000)).toFixed(1)
+  );
+  const name = user.display_name || user.login || "Operator";
+  const wonRu = g("победил", "победила", "победил(а)");
+  const closedRu = g("закрыл", "закрыла", "закрыл(а)");
+  const closingRu = `Ладно, ${name}, ты ${wonRu}. Магия всё-таки была — спасибо, что не ${closedRu} вкладку.`;
+  const closingEn = `Alright, ${name}, you win. There was magic after all — thanks for not closing the tab.`;
+
+  let titleRu = "Упрямый испытатель";
+  let titleEn = "Relentless Tester";
+  let leadRu = "";
+  let leadEn = "";
+
+  if (telemetry.title_broken >= 3) {
+    titleRu = "Абсолютный вандал";
+    titleEn = "Total UI Vandal";
+    leadRu = `${name} ${g("разобрал", "разобрала", "разобрал(а)")} даже заголовок 404 и ${g("прорвался", "прорвалась", "прорвался(лась)")} в архив. Страница восстановлению не подлежит.`;
+    leadEn = `${name} dismantled even the 404 heading and breached the archive. Page is beyond repair.`;
+  } else if (telemetry.back_attempts >= 1 && telemetry.exit_attempts >= 1) {
+    titleRu = "Хронический беглец";
+    titleEn = "Chronic Escape Artist";
+    leadRu = `${name} ${g("пытался", "пыталась", "пытался(ась)")} сбежать со страницы, но всё равно ${g("прошёл", "прошла", "прошёл(а)")} темноту, файрвол и ${g("открыл", "открыла", "открыл(а)")} архив.`;
+    leadEn = `${name} tried fleeing the page, yet still beat the blackout, passed the firewall, and unlocked the archive.`;
+  } else if (telemetry.inspect_attempts >= 1) {
+    titleRu = "Любитель заглянуть под капот";
+    titleEn = "Under-the-Hood Inspector";
+    leadRu = `${name} ${g("пробовал", "пробовала", "пробовал(а)")} подглядеть в код, но всё равно честно ${g("взломал", "взломала", "взломал(а)")} протокол /magic.`;
+    leadEn = `${name} tried peeking under the hood, then still beat the /magic protocol.`;
+  } else if (durationSec <= 65.0) {
+    titleRu = "Спидраннер четвёртой стены";
+    titleEn = "Fourth-Wall Speedrunner";
+    leadRu = `${name} за ${durationSec} сек ${g("обошёл", "обошла", "обошёл(а)")} все ловушки, ${g("отключил", "отключила", "отключил(а)")} гравитацию и ${g("пронёс", "пронесла", "пронёс(ла)")} ключ через файрвол.`;
+    leadEn = `In just ${durationSec}s, ${name} beat every trap, killed gravity, and slipped the key past the firewall.`;
+  }
+
+  return {
+    unlocked: true,
+    clearance_code: "MRCHIX-404-SYNC",
+    duration_sec: durationSec,
+    user,
+    verdict: {
+      title_ru: titleRu,
+      title_en: titleEn,
+      summary_ru: leadRu ? `${leadRu}\n\n${closingRu}` : closingRu,
+      summary_en: leadEn ? `${leadEn}\n\n${closingEn}` : closingEn,
+      stats: {
+        duration_sec: durationSec,
+        escape_attempts: telemetry.exit_attempts + telemetry.back_attempts,
+        broken_elements: telemetry.broken_elements,
+        clicks: telemetry.clicks,
+      },
+    },
+  };
+}
+
 // ── Act 4: Server Completion & Minimalist Finale ───────────────────
 async function completePuzzle() {
   enterStage("ACT4_FINALE");
@@ -1827,36 +1885,61 @@ async function completePuzzle() {
     status.style.color = "#9be6c3";
   }
 
-  let report = null;
-  try {
-    const resp = await fetch("/api/magic/complete", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ telemetry }),
+  let serverReport = null;
+  let cancelled = false;
+  addCleanup(() => {
+    cancelled = true;
+  });
+
+  const fetchPromise = fetch("/api/magic/complete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ telemetry }),
+  })
+    .then((resp) => (resp.ok ? resp.json() : null))
+    .then((data) => {
+      if (data) serverReport = data;
+      return data;
+    })
+    .catch((err) => {
+      console.error("complete error:", err);
+      return null;
     });
-    if (resp.ok) report = await resp.json();
-  } catch (err) {
-    console.error("complete error:", err);
+
+  const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  // Ждём минимум 220мс для звука ключа и максимум 360мс ответа сервера — дальше открываем мгновенно
+  await Promise.all([
+    waitMs(220),
+    Promise.race([fetchPromise, waitMs(360)]),
+  ]);
+
+  if (cancelled || stage !== "ACT4_FINALE") return;
+
+  sfx.finaleChord();
+  physics.setGravity(false);
+  physics.setFinaleMode(true);
+  gravityOn = false;
+  gravityBtn.textContent = "GRAVITY: OFF";
+  gravityBtn.classList.remove("gravity-locked");
+  gravityBtn.classList.add("gravity-off");
+
+  resetStageLayouts();
+  stageMain.classList.add("mode-finale");
+  stageCard.classList.add("hidden");
+  finaleReport = serverReport || buildLocalFallbackReport();
+  renderFinaleCard();
+  finaleCard.classList.remove("hidden");
+
+  // Если сервер дослал ответ чуть позже 360мс — молча обновляем код допуска и точное время
+  if (!serverReport) {
+    fetchPromise.then((lateReport) => {
+      if (lateReport && !cancelled && stage === "ACT4_FINALE") {
+        finaleReport = lateReport;
+        renderFinaleCard();
+      }
+    });
   }
-
-  const revealTimer = setTimeout(() => {
-    if (stage !== "ACT4_FINALE") return;
-    sfx.finaleChord();
-    physics.setGravity(false);
-    physics.setFinaleMode(true);
-    gravityOn = false;
-    gravityBtn.textContent = "GRAVITY: OFF";
-    gravityBtn.classList.remove("gravity-locked");
-    gravityBtn.classList.add("gravity-off");
-
-    resetStageLayouts();
-    stageMain.classList.add("mode-finale");
-    stageCard.classList.add("hidden");
-    finaleReport = report;
-    renderFinaleCard();
-    finaleCard.classList.remove("hidden");
-  }, 520);
-  addCleanup(() => clearTimeout(revealTimer));
 }
 
 function renderFinaleCard() {
@@ -2141,6 +2224,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   contextTrappedOnce = false;
   attemptedUnloadAt = 0;
   finaleReport = null;
+  runStartedAt = performance.now();
 
   try { await fetch("/api/magic/init?reset=1"); } catch {}
   renderAct0();
@@ -2149,6 +2233,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
 // ── Boot ───────────────────────────────────────────────────────────
 (async function init() {
   syncLangButtons();
+  runStartedAt = performance.now();
   try {
     const resp = await fetch("/api/magic/init");
     if (resp.ok) {

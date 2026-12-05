@@ -665,21 +665,24 @@ export class PhysicsWorld {
     }
 
     if (this.#finaleMode) {
+      const limit = Math.min(56, this.#particles.length);
+      const maxDistSq = 120 * 120;
       ctx.lineWidth = 1;
-      for (let i = 0; i < 65; i++) {
+      ctx.strokeStyle = "rgba(143, 163, 153, 0.14)";
+      ctx.beginPath();
+      for (let i = 0; i < limit; i++) {
         const a = this.#particles[i];
-        for (let j = i + 1; j < 65; j++) {
+        for (let j = i + 1; j < limit; j++) {
           const b = this.#particles[j];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (d < 120) {
-            ctx.strokeStyle = `rgba(143, 163, 153, ${((1 - d / 120) * 0.24).toFixed(3)})`;
-            ctx.beginPath();
+          const dx = a.x - b.x;
+          const dy = a.y - b.y;
+          if (dx * dx + dy * dy < maxDistSq) {
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.stroke();
           }
         }
       }
+      ctx.stroke();
     }
   }
 
