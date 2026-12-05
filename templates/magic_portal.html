@@ -13,16 +13,17 @@
   <link href="https://cdn.jsdelivr.net/npm/daisyui@5/colors/properties.css" rel="stylesheet" type="text/css" />
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='magic/portal.css') }}?v={{ asset_v }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='magic/portal.css') }}" />
+
+  <script src="{{ url_for('static', filename='magic/three.r124.min.js') }}"
+          onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r124/three.min.js';document.head.appendChild(s);"></script>
 </head>
 <body class="portal-page bg-base-100 text-base-content min-h-screen antialiased">
 
   <canvas id="portal-canvas"></canvas>
-  <div id="virtual-shards-layer" aria-hidden="true"></div>
-  <div class="portal-corners" aria-hidden="true"></div>
 
-  <!-- Top-Left Minimal Status Tag (top-right completely clean) -->
+  <!-- Minimal top-left counter only -->
   <div class="portal-top-tag">
     <span class="status status-primary animate-pulse"></span>
     <span class="truncate max-w-[140px] sm:max-w-[200px]">{{ user.display_name }}</span>
@@ -30,28 +31,14 @@
     <span id="portal-nodes-count" class="text-accent shrink-0">УЗЛОВ: 1</span>
   </div>
 
-  <!-- Contextual Hint / Stacked Tab Warning -->
-  <div id="portal-hint" class="portal-hint hidden" role="status" aria-live="polite"></div>
-
-  <!-- Minimalist Bottom Control Dock -->
+  <!-- Minimal bottom dock -->
   <nav class="portal-hud" aria-label="Portal Controls">
     <a href="/magic/portal" id="btn-spawn-window" target="_blank" rel="noopener" class="btn btn-metal-primary btn-sm font-mono text-[11px] uppercase tracking-[0.16em] px-4 no-underline">
       <span id="btn-spawn-label">+ Новая вкладка</span>
     </a>
-
-    <button type="button" id="btn-spawn-virtual" class="btn btn-metal btn-sm font-mono text-[11px] uppercase tracking-[0.14em] px-3 hidden">
-      <span id="btn-spawn-virtual-label">+ Осколок</span>
-    </button>
-
-    <div class="portal-mode-group">
-      <button type="button" data-portal-mode="core" class="portal-mode-btn active">Сфера</button>
-      <button type="button" data-portal-mode="prism" class="portal-mode-btn">Кристалл</button>
-      <button type="button" data-portal-mode="swarm" class="portal-mode-btn">Рой</button>
-    </div>
-
-    <button type="button" id="portal-audio-toggle" class="portal-pill">SFX: ON</button>
+    <button type="button" id="btn-clear-windows" class="portal-pill">Сбросить</button>
   </nav>
 
-  <script type="module" src="{{ url_for('static', filename='magic/portal_scene.js') }}?v={{ asset_v }}"></script>
+  <script type="module" src="{{ url_for('static', filename='magic/portal_scene.js') }}"></script>
 </body>
 </html>
