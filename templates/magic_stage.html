@@ -16,8 +16,8 @@
   <!-- Matter.js 2D rigid-body collision engine -->
   <script src="https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js"></script>
 
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='magic/stage.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_v }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='magic/stage.css') }}?v={{ asset_v }}" />
 </head>
 <body class="magic-page bg-base-100 text-base-content min-h-screen antialiased selection:bg-primary selection:text-primary-content">
 
@@ -206,6 +206,6 @@
   <!-- Floating drag ghost for Yandex Badge -->
   <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
 
-  <script type="module" src="{{ url_for('static', filename='magic/stage_app.js') }}"></script>
+  <script type="module" src="{{ url_for('static', filename='magic/stage_app.js') }}?v={{ asset_v }}"></script>
 </body>
 </html>

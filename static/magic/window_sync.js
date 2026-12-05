@@ -76,11 +76,15 @@ export class WindowSync {
     if (iw <= 0 || ih <= 0) {
       return { x: this.#lastGeom.x, y: this.#lastGeom.y, w: 0, h: 0 };
     }
-    const sideFrame = Math.max(0, Math.round((window.outerWidth - iw) / 2));
-    const topChrome = Math.max(0, window.outerHeight - ih - sideFrame);
+    const ow = window.outerWidth || iw;
+    const oh = window.outerHeight || ih;
+    const sx = window.screenX ?? window.screenLeft ?? 0;
+    const sy = window.screenY ?? window.screenTop ?? 0;
+    const sideFrame = Math.max(0, Math.round((ow - iw) / 2));
+    const topChrome = Math.max(0, oh - ih - sideFrame);
     return {
-      x: Math.round(window.screenX + sideFrame),
-      y: Math.round(window.screenY + topChrome),
+      x: Math.round(sx + sideFrame),
+      y: Math.round(sy + topChrome),
       w: iw,
       h: ih,
     };

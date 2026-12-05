@@ -1,6 +1,5 @@
 // ─── portal_scene.js ───────────────────────────────────────────────
 // Zero-dependency 2D Canvas 3D-Projection Multi-Window Illusion in MRChix noir-metal palette.
-// Guaranteed rendering on Safari / Chrome / Mobile with zero external 3D CDN dependencies.
 
 import { MagicSFX } from "./sfx.js";
 import { WindowSync } from "./window_sync.js";
@@ -21,9 +20,6 @@ const I18N = {
     modeCore: "Сфера",
     modePrism: "Кристалл",
     modeSwarm: "Рой",
-    homeBtn: "На главную",
-    questBtn: "К началу /magic",
-    logoutBtn: "Выйти",
     nodesPrefix: "УЗЛОВ:",
     hintSingle: "Нажми «+ Новая вкладка» и перетяни вкладку в отдельное окно рядом",
     hintSingleMobile: "Нажми «+ Осколок» и перетаскивай окно пальцем",
@@ -37,9 +33,6 @@ const I18N = {
     modeCore: "Sphere",
     modePrism: "Prism",
     modeSwarm: "Swarm",
-    homeBtn: "Home",
-    questBtn: "Replay /magic",
-    logoutBtn: "Sign Out",
     nodesPrefix: "NODES:",
     hintSingle: "Click '+ New Tab' and drag that tab out into its own window side by side",
     hintSingleMobile: "Tap '+ Add Shard' and drag the floating frame around",
@@ -48,7 +41,15 @@ const I18N = {
   },
 };
 
-let lang = localStorage.getItem("site_lang") === "en" ? "en" : "ru";
+function safeReadLang() {
+  try {
+    return localStorage.getItem("site_lang") === "en" ? "en" : "ru";
+  } catch {
+    return "ru";
+  }
+}
+
+const lang = safeReadLang();
 let audioMuted = false;
 
 const isMobileTouch = () =>
@@ -62,7 +63,7 @@ const isBrowserFullscreen = () =>
 const sfx = new MagicSFX();
 window.addEventListener("pointerdown", () => sfx.unlock(), { once: true });
 
-// ── DOM Refs ───────────────────────────────────────────────────────
+// ── DOM Refs (all optional-guarded) ────────────────────────────────
 const canvas = document.getElementById("portal-canvas");
 const ctx = canvas.getContext("2d");
 const hintEl = document.getElementById("portal-hint");
@@ -72,9 +73,6 @@ const spawnLabel = document.getElementById("btn-spawn-label");
 const spawnVirtualBtn = document.getElementById("btn-spawn-virtual");
 const spawnVirtualLabel = document.getElementById("btn-spawn-virtual-label");
 const audioBtn = document.getElementById("portal-audio-toggle");
-const homeBtn = document.getElementById("btn-portal-home");
-const questBtn = document.getElementById("btn-portal-quest");
-const logoutBtn = document.getElementById("btn-portal-logout");
 const shardsLayer = document.getElementById("virtual-shards-layer");
 
 const virtualShards = [];
@@ -85,7 +83,6 @@ window.addEventListener("pointermove", (e) => {
   pointer.active = true;
 });
 
-// ── Window Sync ────────────────────────────────────────────────────
 const sync = new WindowSync({
   onChange: (nodes) => {
     updateHudCounts(nodes);
@@ -101,6 +98,22 @@ const sync = new WindowSync({
 
 function getCombinedNodes() {
   const real = sync.getNodes();
+  const rect = sync.getViewportRect();
+
+  // Guaranteed self node so the center figure ALWAYS renders even if storage/sync is restricted
+  if (!real.some((n) => n.id === sync.id) && rect.w > 0 && rect.h > 0) {
+    real.unshift({
+      id: sync.id,
+      createdAt: 0,
+      x: rect.x,
+      y: rect.y,
+      w: rect.w,
+      h: rect.h,
+      cx: rect.x + rect.w / 2,
+      cy: rect.y + rect.h / 2,
+    });
+  }
+
   const virt = virtualShards.map((vs, idx) => ({
     id: vs.id,
     createdAt: vs.createdAt,
@@ -128,9 +141,10 @@ function syncModeButtons(mode = sync.mode) {
 
 function updateHudCounts(nodes = getCombinedNodes()) {
   const d = tDict();
-  nodesCountEl.textContent = `${d.nodesPrefix} ${nodes.length}`;
-  hintEl.classList.remove("warn");
+  if (nodesCountEl) nodesCountEl.textContent = `${d.nodesPrefix} ${nodes.length}`;
+  if (!hintEl) return;
 
+  hintEl.classList.remove("warn");
   if (sync.hasStackedTabs()) {
     hintEl.textContent = d.hintStacked;
     hintEl.classList.add("warn");
@@ -150,18 +164,17 @@ function syncLanguage() {
   const d = tDict();
   document.documentElement.setAttribute("lang", lang);
   document.title = d.pageTitle;
-  spawnLabel.textContent = isMobileTouch() ? d.spawnShardBtn : d.spawnBtn;
-  spawnVirtualLabel.textContent = d.spawnShardBtn;
-  homeBtn.textContent = d.homeBtn;
-  questBtn.textContent = d.questBtn;
-  logoutBtn.textContent = d.logoutBtn;
+  if (spawnLabel) spawnLabel.textContent = isMobileTouch() ? d.spawnShardBtn : d.spawnBtn;
+  if (spawnVirtualLabel) spawnVirtualLabel.textContent = d.spawnShardBtn;
 
-  if (isMobileTouch()) {
-    spawnBtn.classList.add("hidden");
-    spawnVirtualBtn.classList.remove("hidden");
-  } else {
-    spawnBtn.classList.remove("hidden");
-    spawnVirtualBtn.classList.add("hidden");
+  if (spawnBtn && spawnVirtualBtn) {
+    if (isMobileTouch()) {
+      spawnBtn.classList.add("hidden");
+      spawnVirtualBtn.classList.remove("hidden");
+    } else {
+      spawnBtn.classList.remove("hidden");
+      spawnVirtualBtn.classList.add("hidden");
+    }
   }
 
   const modeCore = document.querySelector('[data-portal-mode="core"]');
@@ -171,15 +184,12 @@ function syncLanguage() {
   if (modePrism) modePrism.textContent = d.modePrism;
   if (modeSwarm) modeSwarm.textContent = d.modeSwarm;
 
-  document.querySelectorAll("[data-lang-btn]").forEach((b) => {
-    b.classList.toggle("active", b.getAttribute("data-lang-btn") === lang);
-  });
   updateHudCounts();
 }
 
 // ── Mobile Virtual Draggable Shards ────────────────────────────────
 function spawnVirtualShard() {
-  if (virtualShards.length >= 4) return;
+  if (!shardsLayer || virtualShards.length >= 4) return;
   const w = 178;
   const h = 178;
   const idx = virtualShards.length + 1;
@@ -191,14 +201,7 @@ function spawnVirtualShard() {
     Math.max(76, Math.min(window.innerHeight - h - 90, window.innerHeight / 2 - h / 2 + Math.sin(angle) * 95))
   );
 
-  const shard = {
-    id: `virt-${Date.now()}-${idx}`,
-    createdAt: Date.now() + idx,
-    x,
-    y,
-    w,
-    h,
-  };
+  const shard = { id: `virt-${Date.now()}-${idx}`, createdAt: Date.now() + idx, x, y, w, h };
 
   const el = document.createElement("div");
   el.className = "virtual-shard";
@@ -255,12 +258,8 @@ function spawnVirtualShard() {
   updateHudCounts();
 }
 
-spawnBtn.addEventListener("click", () => {
-  sfx.unlock();
-  // <a target="_blank"> naturally opens a new tab without popup blocking
-});
-
-spawnVirtualBtn.addEventListener("click", () => {
+spawnBtn?.addEventListener("click", () => sfx.unlock());
+spawnVirtualBtn?.addEventListener("click", () => {
   sfx.unlock();
   spawnVirtualShard();
 });
@@ -275,22 +274,14 @@ document.querySelectorAll("[data-portal-mode]").forEach((btn) => {
   });
 });
 
-audioBtn.addEventListener("click", () => {
+audioBtn?.addEventListener("click", () => {
   sfx.unlock();
   audioMuted = !audioMuted;
   sfx.setMuted(audioMuted);
   audioBtn.textContent = audioMuted ? "SFX: OFF" : "SFX: ON";
 });
 
-document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    lang = btn.getAttribute("data-lang-btn") === "en" ? "en" : "ru";
-    localStorage.setItem("site_lang", lang);
-    syncLanguage();
-  });
-});
-
-// ── Pre-rendered Radial Glow Sprites (fast hardware Canvas 2D) ─────
+// ── Pre-rendered Radial Glow Sprites ───────────────────────────────
 const glowSprites = PALETTE.map(({ rgb }) => {
   const c = document.createElement("canvas");
   c.width = 48;
@@ -298,15 +289,15 @@ const glowSprites = PALETTE.map(({ rgb }) => {
   const gctx = c.getContext("2d");
   const g = gctx.createRadialGradient(24, 24, 0, 24, 24, 24);
   g.addColorStop(0.0, "rgba(255, 255, 255, 1)");
-  g.addColorStop(0.24, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.9)`);
-  g.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.28)`);
+  g.addColorStop(0.24, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.92)`);
+  g.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.30)`);
   g.addColorStop(1.0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
   gctx.fillStyle = g;
   gctx.fillRect(0, 0, 48, 48);
   return c;
 });
 
-// ── 3D Geometry Tables (Fibonacci Sphere, Octahedron, Icosahedron) ─
+// ── 3D Geometry Tables ─────────────────────────────────────────────
 const SPHERE_COUNT = 260;
 const spherePts = Array.from({ length: SPHERE_COUNT }, (_, i) => {
   const phi = Math.acos(1 - (2 * (i + 0.5)) / SPHERE_COUNT);
@@ -341,7 +332,6 @@ for (let i = 0; i < ICO_VERTS.length; i++) {
   }
 }
 
-// World-anchored ambient dust across monitor
 const DUST_W = Math.max(1920, window.screen.availWidth || 1920);
 const DUST_H = Math.max(1080, window.screen.availHeight || 1080);
 const dust = Array.from({ length: 130 }, () => ({
@@ -349,8 +339,8 @@ const dust = Array.from({ length: 130 }, () => ({
   y: Math.random() * DUST_H,
   vx: (Math.random() - 0.5) * 14,
   vy: (Math.random() - 0.5) * 14,
-  r: 1.0 + Math.random() * 1.8,
-  a: 0.2 + Math.random() * 0.45,
+  r: 1.2 + Math.random() * 1.8,
+  a: 0.24 + Math.random() * 0.45,
 }));
 
 const streamSeeds = Array.from({ length: 48 }, (_, i) => ({
@@ -359,7 +349,7 @@ const streamSeeds = Array.from({ length: 48 }, (_, i) => ({
   spread: ((i % 7) - 3) * 4.5,
 }));
 
-// ── Canvas Resize & Smoothing State ────────────────────────────────
+// ── Canvas Resize & World Smoothing ────────────────────────────────
 let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 function resizeCanvas() {
@@ -399,7 +389,7 @@ function drawWorldGrid(ox, oy) {
   const step = 64;
   const startX = ((ox % step) + step) % step;
   const startY = ((oy % step) + step) % step;
-  ctx.strokeStyle = "rgba(212, 220, 215, 0.036)";
+  ctx.strokeStyle = "rgba(212, 220, 215, 0.04)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let x = startX; x < viewW; x += step) {
@@ -413,7 +403,7 @@ function drawWorldGrid(ox, oy) {
   ctx.stroke();
 }
 
-// ── Main 60 FPS Loop ───────────────────────────────────────────────
+// ── Main 60 FPS Render Loop ────────────────────────────────────────
 function frame(now) {
   requestAnimationFrame(frame);
 
@@ -421,7 +411,10 @@ function frame(now) {
   lastT = now;
   const t = now * 0.001;
 
-  sync.tick();
+  try {
+    sync.tick();
+  } catch {}
+
   const rect = sync.getViewportRect();
   const lerpAlpha = 1 - Math.exp(-16 * dt);
   worldOX += (-rect.x - worldOX) * lerpAlpha;
@@ -430,7 +423,6 @@ function frame(now) {
   ctx.clearRect(0, 0, viewW, viewH);
   drawWorldGrid(worldOX, worldOY);
 
-  // World-locked ambient dust
   for (let i = 0; i < dust.length; i++) {
     const p = dust[i];
     p.x = (p.x + p.vx * dt + DUST_W) % DUST_W;
@@ -453,12 +445,12 @@ function frame(now) {
   nodes.forEach((n, idx) => {
     let s = smoothed.get(n.id);
     if (!s) {
-      s = { cx: n.cx, cy: n.cy, r: Math.max(68, Math.min(n.w, n.h) * 0.25) };
+      s = { cx: n.cx, cy: n.cy, r: Math.max(82, Math.min(n.w, n.h) * 0.28) };
       smoothed.set(n.id, s);
     }
     s.cx += (n.cx - s.cx) * lerpAlpha;
     s.cy += (n.cy - s.cy) * lerpAlpha;
-    const targetR = Math.max(68, Math.min(n.w, n.h) * (n.isVirtual ? 0.31 : 0.25));
+    const targetR = Math.max(82, Math.min(n.w, n.h) * (n.isVirtual ? 0.32 : 0.28));
     s.r += (targetR - s.r) * lerpAlpha;
 
     let pullX = 0;
@@ -483,7 +475,7 @@ function frame(now) {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
 
-  // ── 1) Cross-Window Energy Bridges & Flowing Particles ──────────
+  // 1) Cross-Window Energy Bridges & Flowing Particles
   for (let i = 0; i < drawn.length; i++) {
     for (let j = i + 1; j < drawn.length; j++) {
       const A = drawn[i];
@@ -499,8 +491,8 @@ function frame(now) {
       const colB = mixRgb(B.pal.rgb, PALETTE[4].rgb, close);
 
       const grad = ctx.createLinearGradient(A.sx, A.sy, B.sx, B.sy);
-      grad.addColorStop(0, `rgba(${colA[0]}, ${colA[1]}, ${colA[2]}, 0.72)`);
-      grad.addColorStop(1, `rgba(${colB[0]}, ${colB[1]}, ${colB[2]}, 0.72)`);
+      grad.addColorStop(0, `rgba(${colA[0]}, ${colA[1]}, ${colA[2]}, 0.78)`);
+      grad.addColorStop(1, `rgba(${colB[0]}, ${colB[1]}, ${colB[2]}, 0.78)`);
 
       for (const lane of [-1, 1]) {
         const arch = Math.min(130, dist * 0.22) * lane * (0.75 + 0.25 * Math.sin(t * 1.8 + lane * A.seed));
@@ -508,7 +500,7 @@ function frame(now) {
         const my = (A.sy + B.sy) * 0.5 + ny * arch;
 
         ctx.strokeStyle = grad;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(A.sx, A.sy);
         ctx.quadraticCurveTo(mx, my, B.sx, B.sy);
@@ -525,7 +517,7 @@ function frame(now) {
           const py = inv * inv * A.sy + 2 * inv * u * my + u * u * B.sy + ny * wave;
           if (px >= -20 && px <= viewW + 20 && py >= -20 && py <= viewH + 20) {
             const spr = glowSprites[u < 0.5 ? A.palIdx : B.palIdx];
-            ctx.globalAlpha = 0.85;
+            ctx.globalAlpha = 0.88;
             ctx.drawImage(spr, px - 6, py - 6, 12, 12);
           }
         }
@@ -533,13 +525,12 @@ function frame(now) {
     }
   }
 
-  // ── 2) 3D Node Geometries & Particle Shells ──────────────────────
+  // 2) 3D Node Geometries & Particle Shells
   const mode = sync.mode;
   for (let idx = 0; idx < drawn.length; idx++) {
     const D = drawn[idx];
     const { sx, sy, r, pal, palIdx, seed, n } = D;
 
-    // Proximity boost
     let minDist = Infinity;
     for (let j = 0; j < drawn.length; j++) {
       if (j === idx) continue;
@@ -553,10 +544,9 @@ function frame(now) {
       ? mixRgb(pal.rgb, PALETTE[4].rgb, (proximity - 0.65) * 2.2)
       : mixRgb(pal.rgb, PALETTE[0].rgb, proximity * 0.7);
 
-    // Core aura glow
     const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 1.25);
-    halo.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.24 + proximity * 0.16})`);
-    halo.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.06)`);
+    halo.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${0.28 + proximity * 0.18})`);
+    halo.addColorStop(0.55, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.08)`);
     halo.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.globalAlpha = 1;
     ctx.fillStyle = halo;
@@ -569,9 +559,8 @@ function frame(now) {
     const cy = Math.cos(ry), syA = Math.sin(ry);
     const cx = Math.cos(rx), sxA = Math.sin(rx);
 
-    // 3D Particle Shell (Sphere / Prism Shell / Swarm)
     const spr = glowSprites[proximity > 0.65 ? 4 : palIdx];
-    const pOpacity = mode === "prism" ? 0.45 : 0.92;
+    const pOpacity = mode === "prism" ? 0.48 : 0.96;
     for (let i = 0; i < spherePts.length; i++) {
       let px = spherePts[i].x;
       let py = spherePts[i].y;
@@ -596,22 +585,21 @@ function frame(now) {
       }
 
       const [x3, y3, z3] = rot3D(px, py, pz, cx, sxA, cy, syA);
-      const depth = (z3 + 1.2) / 2.4; // 0..1
-      const pSize = (5.5 + depth * 6.0) * (mode === "swarm" ? 1.1 : 1.0);
-      ctx.globalAlpha = Math.max(0.12, Math.min(1, pOpacity * (0.28 + depth * 0.72)));
+      const depth = (z3 + 1.2) / 2.4;
+      const pSize = (7.0 + depth * 7.5) * (mode === "swarm" ? 1.1 : 1.0);
+      ctx.globalAlpha = Math.max(0.16, Math.min(1, pOpacity * (0.32 + depth * 0.68)));
       ctx.drawImage(spr, sx + x3 * r - pSize * 0.5, sy + y3 * r - pSize * 0.5, pSize, pSize);
     }
 
-    // 3D Rotating Polyhedron Frames (Octahedron + Icosahedron)
     if (mode !== "swarm") {
       const iRy = t * 0.65 * spin + seed;
       const iRx = t * 0.45 * spin;
       const icy = Math.cos(iRy), isy = Math.sin(iRy);
       const icx = Math.cos(iRx), isx = Math.sin(iRx);
 
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = 0.9;
       ctx.strokeStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-      ctx.lineWidth = 1.3;
+      ctx.lineWidth = 1.5;
       const octProj = OCT_VERTS.map(([vx, vy, vz]) => {
         const [x3, y3] = rot3D(vx, vy, vz, icx, isx, icy, isy);
         return [sx + x3 * r * 0.46, sy + y3 * r * 0.46];
@@ -624,9 +612,9 @@ function frame(now) {
       ctx.stroke();
 
       if (mode === "prism") {
-        ctx.globalAlpha = 0.65;
-        ctx.strokeStyle = pal.wire;
-        ctx.lineWidth = 1.25;
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = pal.main;
+        ctx.lineWidth = 1.2;
         const icoProj = ICO_VERTS.map(([vx, vy, vz]) => {
           const [x3, y3] = rot3D(vx, vy, vz, cx, sxA, cy, syA);
           return [sx + x3 * r * 0.9, sy + y3 * r * 0.9];
@@ -640,16 +628,15 @@ function frame(now) {
       }
     }
 
-    // 3D Orbital Ring
     if (mode !== "prism") {
       const rCx = Math.cos(0.95 + Math.sin(t * 0.6 + seed) * 0.22);
       const rSx = Math.sin(0.95 + Math.sin(t * 0.6 + seed) * 0.22);
       const rCy = Math.cos(t * 0.55 * spin + seed);
       const rSy = Math.sin(t * 0.55 * spin + seed);
 
-      ctx.globalAlpha = 0.34 + proximity * 0.36;
+      ctx.globalAlpha = 0.42 + proximity * 0.36;
       ctx.strokeStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       for (let s = 0; s <= 48; s++) {
         const a = (s / 48) * Math.PI * 2;
