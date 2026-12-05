@@ -1,5 +1,5 @@
 // ─── physics_bg.js ─────────────────────────────────────────────────
-// Matter.js rigid-body collisions (fixed-timestep, sleeping, anti-jitter)
+// Matter.js rigid-body collisions (fixed-timestep, sleeping, anti-jitter, DOM colliders)
 // + full-viewport 60 FPS Canvas FX (shockwaves, trails, firewall laser, tether & particles).
 
 const FIXED_DT = 1000 / 60;
@@ -20,6 +20,7 @@ export class PhysicsWorld {
   #walls = [];
   #debris = [];
   #impactZones = new Map();
+  #colliders = new Map();
   #particles = [];
   #pulses = [];
   #trails = [];
@@ -80,6 +81,20 @@ export class PhysicsWorld {
     }
   }
 
+  #getElementAngleRad(el) {
+    const tr = window.getComputedStyle(el).transform;
+    if (!tr || tr === "none") return 0;
+    if (tr.startsWith("matrix3d(")) {
+      const vals = tr.slice(9, -1).split(",");
+      return Math.atan2(parseFloat(vals[1]) || 0, parseFloat(vals[0]) || 1);
+    }
+    if (tr.startsWith("matrix(")) {
+      const vals = tr.slice(7, -1).split(",");
+      return Math.atan2(parseFloat(vals[1]) || 0, parseFloat(vals[0]) || 1);
+    }
+    return 0;
+  }
+
   #initMatter() {
     const M = window.Matter;
     if (!M) {
@@ -112,13 +127,23 @@ export class PhysicsWorld {
           const pt = pair.collision?.supports?.[0];
           hitPos = pt ? { x: pt.x, y: pt.y } : (a.isStatic ? b.position : a.position);
         }
+
+        const colId = a.__colliderId || b.__colliderId;
+        if (colId && rel > 2.2) {
+          const col = this.#colliders.get(colId);
+          if (col && typeof col.onHit === "function" && now - col.lastHitAt >= 260) {
+            col.lastHitAt = now;
+            const pt = pair.collision?.supports?.[0] || (a.__colliderId ? b.position : a.position);
+            col.onHit(rel, pt);
+          }
+        }
       }
 
-      if (maxSpeed > 3.6 && hitPos) {
-        this.spawnPulse(hitPos.x, hitPos.y, Math.min(100, 28 + maxSpeed * 5.5));
+      if (maxSpeed > 3.2 && hitPos) {
+        this.spawnPulse(hitPos.x, hitPos.y, Math.min(100, 26 + maxSpeed * 5.5));
       }
 
-      if (now - this.#lastSoundAt >= 75 && maxSpeed > 2.7 && typeof this.#onCollision === "function") {
+      if (now - this.#lastSoundAt >= 75 && maxSpeed > 2.5 && typeof this.#onCollision === "function") {
         this.#lastSoundAt = now;
         this.#onCollision(Math.min(1, maxSpeed / 14));
       }
@@ -353,6 +378,86 @@ export class PhysicsWorld {
     this.#impactZones.clear();
   }
 
+  setElementCollider(id, el, opts = {}) {
+    const M = window.Matter;
+    if (!M || !this.#engine || !el) return;
+    this.clearCollider(id);
+
+    const rect = el.getBoundingClientRect();
+    const w = Math.max(20, el.offsetWidth || rect.width);
+    const h = Math.max(20, el.offsetHeight || rect.height);
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const angleRad = this.#getElementAngleRad(el);
+
+    const body = M.Bodies.rectangle(cx, cy, w, h, {
+      isStatic: true,
+      restitution: opts.restitution ?? 0.26,
+      friction: opts.friction ?? 0.62,
+      frictionStatic: 0.9,
+      slop: 0.02,
+      chamfer: { radius: 4 },
+      angle: angleRad,
+    });
+    body.__colliderId = id;
+    M.Composite.add(this.#engine.world, body);
+
+    // Push any pre-existing overlapping debris clear so nothing gets trapped inside
+    const headerH = 58;
+    for (const item of this.#debris) {
+      const b = item.body;
+      const overlaps =
+        b.bounds.max.x > body.bounds.min.x &&
+        b.bounds.min.x < body.bounds.max.x &&
+        b.bounds.max.y > body.bounds.min.y &&
+        b.bounds.min.y < body.bounds.max.y;
+      if (overlaps) {
+        this.#wakeBody(b);
+        const aboveY = cy - h / 2 - item.h / 2 - 10;
+        const belowY = cy + h / 2 + item.h / 2 + 10;
+        const targetY =
+          b.position.y <= cy && aboveY >= headerH + item.h / 2 + 4
+            ? aboveY
+            : Math.min(this.#h - item.h / 2 - 8, belowY);
+        M.Body.setPosition(b, { x: b.position.x, y: targetY });
+        M.Body.setVelocity(b, { x: (Math.random() - 0.5) * 2.4, y: targetY < cy ? -1.8 : 1.8 });
+      }
+    }
+
+    this.#colliders.set(id, {
+      id,
+      el,
+      body,
+      w,
+      h,
+      cx,
+      cy,
+      angleRad,
+      opts,
+      onHit: opts.onHit || null,
+      lastHitAt: 0,
+    });
+  }
+
+  clearCollider(id) {
+    const M = window.Matter;
+    const col = this.#colliders.get(id);
+    if (col && M && this.#engine) {
+      M.Composite.remove(this.#engine.world, col.body);
+    }
+    this.#colliders.delete(id);
+  }
+
+  clearAllColliders() {
+    const M = window.Matter;
+    if (M && this.#engine) {
+      for (const col of this.#colliders.values()) {
+        M.Composite.remove(this.#engine.world, col.body);
+      }
+    }
+    this.#colliders.clear();
+  }
+
   spawnDebrisFromRect(rect, htmlClone, opts = {}) {
     const M = window.Matter;
     if (!M || !this.#engine) return null;
@@ -363,7 +468,6 @@ export class PhysicsWorld {
     let cx = Math.max(w / 2 + 8, Math.min(this.#w - w / 2 - 8, rect.left + w / 2));
     let cy = Math.max(headerH + h / 2 + 6, Math.min(this.#h - h / 2 - 8, rect.top + h / 2));
 
-    // Avoid spawning dead-center inside an existing debris piece
     for (const existing of this.#debris) {
       if (Math.hypot(existing.body.position.x - cx, existing.body.position.y - cy) < 12) {
         cy = Math.max(headerH + h / 2 + 6, cy - 16);
@@ -445,6 +549,67 @@ export class PhysicsWorld {
     return this.#debris.length;
   }
 
+  #syncColliders() {
+    const M = window.Matter;
+    if (!M || !this.#engine || !this.#colliders.size) return;
+
+    for (const col of this.#colliders.values()) {
+      const { el } = col;
+      if (!el.isConnected || el.offsetWidth === 0 || el.offsetHeight === 0) continue;
+
+      const rect = el.getBoundingClientRect();
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const angleRad = this.#getElementAngleRad(el);
+
+      if (Math.abs(w - col.w) > 3 || Math.abs(h - col.h) > 3) {
+        M.Composite.remove(this.#engine.world, col.body);
+        const rebuilt = M.Bodies.rectangle(cx, cy, w, h, {
+          isStatic: true,
+          restitution: col.opts.restitution ?? 0.26,
+          friction: col.opts.friction ?? 0.62,
+          frictionStatic: 0.9,
+          slop: 0.02,
+          chamfer: { radius: 4 },
+          angle: angleRad,
+        });
+        rebuilt.__colliderId = col.id;
+        M.Composite.add(this.#engine.world, rebuilt);
+        col.body = rebuilt;
+        col.w = w;
+        col.h = h;
+      }
+
+      const moved =
+        Math.abs(cx - col.cx) > 0.35 ||
+        Math.abs(cy - col.cy) > 0.35 ||
+        Math.abs(angleRad - col.angleRad) > 0.004;
+
+      if (moved) {
+        M.Body.setPosition(col.body, { x: cx, y: cy });
+        M.Body.setAngle(col.body, angleRad);
+
+        // Wake any resting debris near this collider so it slides off when tilted
+        for (const item of this.#debris) {
+          const b = item.body;
+          if (!b.isSleeping) continue;
+          const near =
+            b.bounds.max.x >= col.body.bounds.min.x - 16 &&
+            b.bounds.min.x <= col.body.bounds.max.x + 16 &&
+            b.bounds.max.y >= col.body.bounds.min.y - 16 &&
+            b.bounds.min.y <= col.body.bounds.max.y + 16;
+          if (near) this.#wakeBody(b);
+        }
+
+        col.cx = cx;
+        col.cy = cy;
+        col.angleRad = angleRad;
+      }
+    }
+  }
+
   #tick(now) {
     const frameMs = Math.min(50, Math.max(0, now - this.#lastFrame));
     const dt = Math.min(0.05, frameMs / 1000);
@@ -470,6 +635,8 @@ export class PhysicsWorld {
     const M = window.Matter;
     if (!M || !this.#engine) return;
 
+    this.#syncColliders();
+
     if (this.#grab) {
       const { item, targetX, targetY } = this.#grab;
       const body = item.body;
@@ -489,7 +656,6 @@ export class PhysicsWorld {
       const b = item.body;
       b.frictionAir = air;
 
-      // Clamp extreme speeds to guarantee zero tunneling or stack explosions
       const maxLinear = 24;
       if (b.speed > maxLinear) {
         const scale = maxLinear / b.speed;
@@ -499,7 +665,6 @@ export class PhysicsWorld {
         M.Body.setAngularVelocity(b, Math.sign(b.angularVelocity) * 0.3);
       }
 
-      // Gentle micro-jitter damping when settling under gravity
       if (
         this.#gravityOn &&
         !b.isSleeping &&

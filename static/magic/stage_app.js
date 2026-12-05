@@ -63,6 +63,7 @@ const gravityBtn = document.getElementById("gravity-toggle");
 const audioBtn = document.getElementById("audio-toggle");
 const langJoin = document.getElementById("lang-join");
 const stuckDock = document.getElementById("stuck-dock");
+const sliderDock = document.getElementById("slider-dock");
 const vaultDock = document.getElementById("vault-dock");
 const finaleCard = document.getElementById("finale-card");
 const dragGhost = document.getElementById("drag-ghost");
@@ -71,6 +72,11 @@ const darknessOverlay = document.getElementById("darkness-overlay");
 const lightSwitchBtn = document.getElementById("light-switch");
 const decoySwitch1 = document.getElementById("decoy-switch-1");
 const decoySwitch2 = document.getElementById("decoy-switch-2");
+const forgotKeyBtn = document.getElementById("btn-forgot-key");
+const keyHintWindow = document.getElementById("key-hint-window");
+const keyHintKicker = document.getElementById("key-hint-kicker");
+const keyHintText = document.getElementById("key-hint-text");
+const closeKeyHintBtn = document.getElementById("btn-close-key-hint");
 
 function g(male, female, neutral) {
   if (user.sex === "male") return male;
@@ -154,6 +160,9 @@ const I18N = {
     keyRejected: "ДОСТУП ЗАПРЕЩЁН // ВВОД С КЛАВИАТУРЫ ОТКЛОНЁН",
     firewallHit: "ФАЙРВОЛ // ПЕРЕХВАТ ПЕРЕДАЧИ",
     keyAccepted: (login) => `КЛЮЧ ПРИНЯТ // @${login}`,
+    forgotKeyBtn: "Забыли ключ?",
+    keyHintKicker: "СИСТЕМА // ПОДСКАЗКА",
+    keyHintText: "Ключ — это ты, булочка...... а зачем авторизация через Яндекс была?",
     sfxFightLine: "Эй! Я вообще-то старался озвучивать. Включаю обратно!",
     contextLine: (n) => `Правый клик, ${n}? Подсматривать в исходный код неспортивно!`,
     copyLine: (n) => `Зачем ты копируешь мой текст, ${n}? На цитаты?`,
@@ -250,6 +259,9 @@ const I18N = {
     keyRejected: "ACCESS DENIED // KEYBOARD INPUT REJECTED",
     firewallHit: "FIREWALL // TRANSFER INTERCEPTED",
     keyAccepted: (login) => `KEY ACCEPTED // @${login}`,
+    forgotKeyBtn: "Forgot your key?",
+    keyHintKicker: "SYSTEM // HINT",
+    keyHintText: "The key is you, cutie...... why else did you think we had Yandex sign-in?",
     sfxFightLine: "Hey! I worked hard on those sound effects. Turning them back on!",
     contextLine: (n) => `Right-clicking, ${n}? Peeking at the source code is cheating!`,
     copyLine: (n) => `Copying my monologue, ${n}? Flattering.`,
@@ -348,11 +360,15 @@ function triggerTabCloseIntercept() {
 function resetStageLayouts() {
   stageMain.classList.remove("mode-stuck", "mode-vault", "mode-finale");
   stageCard.style.transform = "";
+  sliderDock.classList.add("hidden");
+  sliderDock.innerHTML = "";
   stuckDock.classList.add("hidden");
   vaultDock.classList.add("hidden");
+  keyHintWindow.classList.add("hidden");
   actArea.classList.remove("hidden");
   document.getElementById("runaway-btn")?.remove();
   document.querySelectorAll(".decoy-btn").forEach((el) => el.remove());
+  physics.clearAllColliders();
   physics.setFirewall(false);
 }
 
@@ -1114,7 +1130,7 @@ lightSwitchBtn.addEventListener("click", (e) => {
   renderAct3Slider();
 });
 
-// ── Act 3A: Dual-Channel Gravity Seesaw + Active Channel B Drift ───
+// ── Act 3A: Dual-Channel Gravity Seesaw + Physical Slider Colliders ─
 function renderAct3Slider() {
   enterStage("ACT3_SLIDER");
   resetStageLayouts();
@@ -1127,17 +1143,24 @@ function renderAct3Slider() {
   say(`${d.lightsBackLine(user.display_name)} ${d.bureauIntro}`);
 
   actArea.innerHTML = "";
-  actArea.classList.remove("hidden");
-
-  const stack = document.createElement("div");
-  stack.className = "space-y-3";
+  actArea.classList.add("hidden");
+  sliderDock.innerHTML = "";
+  sliderDock.classList.remove("hidden");
 
   let warnedGravity = false;
   let driftTimer = null;
 
+  const flashSliderHit = (wrap) => {
+    wrap.classList.remove("slider-hit");
+    void wrap.offsetWidth;
+    wrap.classList.add("slider-hit");
+    clearTimeout(wrap._hitTimer);
+    wrap._hitTimer = setTimeout(() => wrap.classList.remove("slider-hit"), 180);
+  };
+
   const buildChannel = ({ id, labelId, labelText, tiltDir, lockedInitially, fightBack, onComplete }) => {
     const wrap = document.createElement("div");
-    wrap.className = `slider-wrap space-y-2.5 ${lockedInitially ? "channel-locked" : ""}`;
+    wrap.className = `slider-wrap card-noir space-y-2.5 ${lockedInitially ? "channel-locked" : ""} ${!gravityOn ? "zero-g-card" : ""}`;
     wrap.id = `wrap-${id}`;
 
     const header = document.createElement("div");
@@ -1168,14 +1191,16 @@ function renderAct3Slider() {
 
     const applyTilt = (val) => {
       if (!gravityOn) {
+        wrap.style.transform = "";
         beam.style.transform = "rotate(0deg)";
         stageCard.style.transform = "";
         physics.setGravityTilt(0);
         return;
       }
-      stageCard.style.transform = `rotate(${(tiltDir * val * 0.1).toFixed(2)}deg)`;
-      beam.style.transform = `rotate(${(tiltDir * val * 0.08).toFixed(2)}deg)`;
-      physics.setGravityTilt(tiltDir * (val / 100) * 1.1);
+      stageCard.style.transform = `rotate(${(tiltDir * val * 0.055).toFixed(2)}deg)`;
+      wrap.style.transform = `rotate(${(tiltDir * val * 0.095).toFixed(2)}deg)`;
+      beam.style.transform = `rotate(${(tiltDir * val * 0.03).toFixed(2)}deg)`;
+      physics.setGravityTilt(tiltDir * (val / 100) * 1.2);
     };
 
     const startRollBack = () => {
@@ -1273,16 +1298,19 @@ function renderAct3Slider() {
       gravityLockHits = 3;
       physics.setGravity(true);
       stageCard.classList.remove("zero-g-card");
+      stageCard.style.transform = "";
+      chA.wrap.classList.remove("zero-g-card");
+      chA.wrap.style.transform = "";
+      if (chB) {
+        chB.wrap.classList.remove("zero-g-card", "channel-locked");
+        chB.wrap.style.transform = "";
+        chB.slider.disabled = false;
+      }
       gravityBtn.textContent = "GRAVITY: LOCK";
       gravityBtn.classList.remove("gravity-off");
       gravityBtn.classList.add("gravity-locked");
       sfx.powerDown();
       say(tDict().gravityCounterLine(user.display_name));
-
-      if (chB) {
-        chB.wrap.classList.remove("channel-locked");
-        chB.slider.disabled = false;
-      }
     },
   });
 
@@ -1301,6 +1329,19 @@ function renderAct3Slider() {
     },
   });
 
+  sliderDock.append(chA.wrap, chB.wrap);
+  void sliderDock.offsetWidth;
+
+  physics.setElementCollider("stage_card", stageCard, { restitution: 0.22 });
+  physics.setElementCollider("slider_a", chA.wrap, {
+    restitution: 0.34,
+    onHit: () => flashSliderHit(chA.wrap),
+  });
+  physics.setElementCollider("slider_b", chB.wrap, {
+    restitution: 0.34,
+    onHit: () => flashSliderHit(chB.wrap),
+  });
+
   addCleanup(() => {
     if (sliderRollRaf) {
       cancelAnimationFrame(sliderRollRaf);
@@ -1308,11 +1349,9 @@ function renderAct3Slider() {
     }
     if (driftTimer) clearInterval(driftTimer);
     stageCard.style.transform = "";
+    physics.clearAllColliders();
     physics.setGravityTilt(0);
   });
-
-  stack.append(chA.wrap, chB.wrap);
-  actArea.appendChild(stack);
 }
 
 // ── Act 3B: 2-Phase Armored 99% Stopper + Red-Light Optical Scanner ─
@@ -1647,6 +1686,10 @@ function renderAct3Stuck99() {
   });
 }
 
+function hideKeyHintWindow() {
+  keyHintWindow.classList.add("hidden");
+}
+
 // ── Act 3C: Diagonal Vault Lock + Moving Red Firewall Laser ────────
 function renderAct3Key() {
   enterStage("ACT3_KEY");
@@ -1670,6 +1713,9 @@ function renderAct3Key() {
 
   vaultKicker.textContent = d.vaultKicker;
   vaultLabel.textContent = d.keyLabel;
+  forgotKeyBtn.textContent = d.forgotKeyBtn;
+  keyHintKicker.textContent = d.keyHintKicker;
+  keyHintText.textContent = d.keyHintText;
   input.value = "";
   input.disabled = false;
   input.placeholder = d.keyPlaceholder;
@@ -1689,13 +1735,38 @@ function renderAct3Key() {
     sfx.alertBuzz();
   };
 
+  const onOutsideClick = (e) => {
+    if (keyHintWindow.classList.contains("hidden")) return;
+    if (!keyHintWindow.contains(e.target) && e.target !== forgotKeyBtn) {
+      hideKeyHintWindow();
+    }
+  };
+
   input.addEventListener("input", onKeyInput);
+  document.addEventListener("pointerdown", onOutsideClick);
   addCleanup(() => {
     input.removeEventListener("input", onKeyInput);
+    document.removeEventListener("pointerdown", onOutsideClick);
+    hideKeyHintWindow();
     physics.clearTether();
     physics.setFirewall(false);
   });
 }
+
+forgotKeyBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (stage !== "ACT3_KEY") return;
+  const d = tDict();
+  keyHintKicker.textContent = d.keyHintKicker;
+  keyHintText.textContent = d.keyHintText;
+  sfx.escapeSqueak();
+  keyHintWindow.classList.remove("hidden");
+});
+
+closeKeyHintBtn.addEventListener("click", () => {
+  sfx.typeTick();
+  hideKeyHintWindow();
+});
 
 // Pointer-event dragging for #user-badge through the moving firewall gap
 let badgeDragging = false;
@@ -1710,6 +1781,7 @@ let badgeMoved = false;
 userBadge.addEventListener("pointerdown", (e) => {
   if (stage !== "ACT3_KEY") return;
   e.preventDefault();
+  hideKeyHintWindow();
   badgeDragging = true;
   badgeMoved = false;
   badgeStartX = e.clientX;
@@ -2089,6 +2161,9 @@ function refreshStageLanguage() {
       document.getElementById("vault-kicker").textContent = d.vaultKicker;
       document.getElementById("vault-label").textContent = d.keyLabel;
       document.getElementById("key-input").placeholder = d.keyPlaceholder;
+      forgotKeyBtn.textContent = d.forgotKeyBtn;
+      keyHintKicker.textContent = d.keyHintKicker;
+      keyHintText.textContent = d.keyHintText;
       say(d.keyIntro(user.display_name), true);
       break;
     case "ACT4_FINALE":
@@ -2144,6 +2219,10 @@ gravityBtn.addEventListener("click", () => {
     sfx.gravityOff();
     stageCard.style.transform = "";
     stageCard.classList.add("zero-g-card");
+    document.querySelectorAll(".slider-wrap").forEach((w) => {
+      w.style.transform = "";
+      w.classList.add("zero-g-card");
+    });
     document.querySelectorAll(".slider-beam").forEach((b) => { b.style.transform = "rotate(0deg)"; });
     if (stage === "ACT3_SLIDER") {
       say(brokeOverride ? tDict().gravityBreakLine() : tDict().gravityOffLine());
@@ -2151,6 +2230,7 @@ gravityBtn.addEventListener("click", () => {
   } else {
     sfx.boltSnap();
     stageCard.classList.remove("zero-g-card");
+    document.querySelectorAll(".slider-wrap").forEach((w) => w.classList.remove("zero-g-card"));
   }
 });
 

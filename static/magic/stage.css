@@ -414,26 +414,30 @@ body.magic-page::before {
 
 .word-trap {
   display: inline-block;
-  padding: 0;
-  margin: 0;
+  padding: 0 2px;
+  margin: 0 -2px;
   border: none;
+  border-bottom: 1px dashed rgba(143, 163, 153, 0.36);
   background: transparent;
   color: inherit;
   cursor: pointer;
   font: inherit;
-  transition: color 0.15s, background 0.15s;
-  animation: micro-shiver 4.5s infinite;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+  animation: micro-shiver 1.3s ease-in-out infinite;
 }
 
 .word-trap:hover {
-  background: rgba(59, 92, 77, 0.35);
+  background: rgba(59, 92, 77, 0.38);
+  border-bottom-color: #9be6c3;
   color: #ffffff;
 }
 
 @keyframes micro-shiver {
-  0%, 93%, 100% { transform: translate(0, 0); }
-  95% { transform: translate(-1px, 0.5px); }
-  97% { transform: translate(1px, -0.5px); }
+  0%, 58%, 100% { transform: translate(0, 0) rotate(0deg); color: inherit; }
+  64% { transform: translate(-1.5px, 0.5px) rotate(-1.2deg); color: #9be6c3; }
+  70% { transform: translate(1.5px, -0.5px) rotate(1.2deg); color: #d4dcd7; }
+  76% { transform: translate(-1px, 0px) rotate(-0.8deg); color: #9be6c3; }
+  82% { transform: translate(1px, 0.5px) rotate(0.6deg); color: inherit; }
 }
 
 /* ── Act 2C: Tight-Beam Full-Screen Blackout ────────────────────── */
@@ -490,26 +494,52 @@ body.magic-page::before {
   cursor: not-allowed;
 }
 
-/* ── Act 3A: Dual-Channel Gravity Seesaw ────────────────────────── */
+/* ── Act 3A: Physical Dual-Channel Gravity Seesaw ───────────────── */
+.slider-dock {
+  width: min(92vw, 48rem);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  animation: card-rise 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (min-width: 760px) {
+  .slider-dock {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.75rem;
+  }
+}
+
 .slider-wrap {
-  border: 1px solid rgba(212, 220, 215, 0.18);
-  background: #060908;
+  border: 1px solid rgba(212, 220, 215, 0.22);
+  background: rgba(6, 9, 8, 0.96);
   padding: 1.05rem 1.2rem;
-  transition: opacity 0.25s ease, border-color 0.25s ease;
+  transform-origin: center center;
+  transition: transform 0.14s ease-out, opacity 0.25s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.slider-wrap.zero-g-card {
+  animation: zero-g-float 5.2s ease-in-out infinite;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 24px rgba(59, 92, 77, 0.18);
+}
+
+.slider-wrap.slider-hit {
+  border-color: #9be6c3 !important;
+  box-shadow: 0 0 22px rgba(155, 230, 195, 0.32);
 }
 
 .slider-wrap.channel-locked {
-  opacity: 0.38;
+  opacity: 0.42;
   pointer-events: none;
 }
 
 .slider-wrap.channel-done {
-  border-color: rgba(143, 163, 153, 0.5);
-  opacity: 0.72;
+  border-color: rgba(143, 163, 153, 0.55);
+  opacity: 0.78;
 }
 
 .slider-beam {
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   transform-origin: center center;
 }
 
@@ -803,6 +833,58 @@ body.magic-page::before {
   padding: 0.4rem 0.75rem;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75), 0 0 18px rgba(143, 163, 153, 0.45);
   white-space: nowrap;
+}
+
+.forgot-key-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: rgba(212, 220, 215, 0.38);
+  text-decoration: underline dotted rgba(143, 163, 153, 0.35);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color 0.18s ease, text-decoration-color 0.18s ease;
+}
+
+.forgot-key-btn:hover {
+  color: #8fa399;
+  text-decoration-color: #8fa399;
+}
+
+.key-hint-window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 38;
+  width: min(90vw, 410px);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 28px rgba(59, 92, 77, 0.25);
+  animation: hint-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hint-pop {
+  0%   { opacity: 0; transform: translate(-50%, -44%) scale(0.96); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.key-hint-close {
+  border: 1px solid rgba(212, 220, 215, 0.22);
+  background: #060908;
+  color: rgba(212, 220, 215, 0.7);
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.key-hint-close:hover {
+  border-color: #9be6c3;
+  color: #ffffff;
 }
 
 /* ── Physics Debris Pieces ──────────────────────────────────────── */

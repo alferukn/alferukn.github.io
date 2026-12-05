@@ -107,6 +107,9 @@
       <div id="act-area" class="pt-2"></div>
     </section>
 
+    <!-- Act 3A: Physical Dual-Channel Gravity Sliders Dock -->
+    <section id="slider-dock" class="slider-dock hidden" aria-label="Calibration sliders"></section>
+
     <!-- Act 3B: Reworked 2-Phase 99% Stopper + Optical Scanner Dock -->
     <section id="stuck-dock" class="stuck-dock card-noir border border-base-content/25 bg-base-200/95 p-5 sm:p-7 space-y-4 hidden">
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs uppercase tracking-[0.2em]">
@@ -140,6 +143,11 @@
         <div id="vault-label" class="font-mono text-[10px] uppercase tracking-[0.2em] text-base-content/60"></div>
         <input type="text" id="key-input" class="key-input" autocomplete="off" />
         <div id="key-status" class="font-mono text-[10px] uppercase tracking-[0.14em] text-base-content/50 min-h-[16px]"></div>
+      </div>
+      <div class="flex justify-end pt-0.5">
+        <button type="button" id="btn-forgot-key" class="forgot-key-btn font-mono text-[11px] tracking-[0.06em]">
+          Забыли ключ?
+        </button>
       </div>
     </section>
 
@@ -181,6 +189,15 @@
     </section>
 
   </main>
+
+  <!-- Act 3C: Floating "Forgot your key?" Hint Window -->
+  <div id="key-hint-window" class="key-hint-window card-noir border border-accent/60 bg-base-200/95 p-5 sm:p-6 space-y-3 hidden" role="dialog" aria-modal="false">
+    <div class="flex items-center justify-between gap-4 font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
+      <span id="key-hint-kicker">СИСТЕМА // ПОДСКАЗКА</span>
+      <button type="button" id="btn-close-key-hint" class="key-hint-close" aria-label="Close">×</button>
+    </div>
+    <p id="key-hint-text" class="font-mono text-xs sm:text-sm text-base-content/90 leading-relaxed"></p>
+  </div>
 
   <!-- Floating drag ghost for Yandex Badge -->
   <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
