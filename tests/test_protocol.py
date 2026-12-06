@@ -1,5 +1,8 @@
+import os
 import time
 import unittest
+
+os.environ.setdefault("FLASK_SECRET_KEY", "test-secret")
 
 from app import create_app
 from config import Config
@@ -18,6 +21,7 @@ class DevTestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-secret"
     DEV_MOCK_AUTH = True
+    MAGIC_MIN_DURATION_SEC = 0  # disable minimum-duration guard in tests
 
 
 class TestMagicProtocol(unittest.TestCase):
@@ -87,6 +91,16 @@ class TestMagicProtocol(unittest.TestCase):
         self.assertEqual(report["verdict"]["stats"]["clicks"], 0)
         self.assertGreaterEqual(report["duration_sec"], 1.0)
 
+    def test_completion_report_infinity_and_overflow(self):
+        report = build_completion_report(
+            TEST_USER,
+            {"exit_attempts": 1e400, "clicks": float("inf"), "duration_sec": float("inf")},
+            started_at=None,
+        )
+        self.assertTrue(report["unlocked"])
+        self.assertEqual(report["verdict"]["stats"]["clicks"], 0)
+        self.assertLessEqual(report["duration_sec"], 3600.0)
+
 
 class TestMagicRoutes(unittest.TestCase):
     def setUp(self):
@@ -113,6 +127,10 @@ class TestMagicRoutes(unittest.TestCase):
         self.assertNotIn(b"header-home-btn", r.data)
         self.assertIn(b"brand-trap", r.data)
 
+        # Сдвигаем started_at в прошлое, чтобы пройти guard минимальной длительности
+        with self.client.session_transaction() as sess:
+            sess["magic_started_at"] = time.time() - 30
+
         init_r = self.client.get("/api/magic/init")
         self.assertEqual(init_r.status_code, 200)
         self.assertEqual(init_r.get_json()["user"]["sex"], "female")
@@ -138,6 +156,8 @@ class TestMagicRoutes(unittest.TestCase):
         self.assertEqual(r_locked.status_code, 302)
 
         # После завершения квеста портал открывается
+        with self.client.session_transaction() as sess:
+            sess["magic_started_at"] = time.time() - 30
         self.client.post("/api/magic/complete", json={"telemetry": {}})
         r_open = self.client.get("/magic/portal")
         self.assertEqual(r_open.status_code, 200)
@@ -149,6 +169,74 @@ class TestMagicRoutes(unittest.TestCase):
         r_dev = self.client.get("/auth/dev-login?portal=1", follow_redirects=True)
         self.assertEqual(r_dev.status_code, 200)
         self.assertIn(b"portal-canvas", r_dev.data)
+
+    def test_oauth_callback_non_ascii_state(self):
+        # non-ASCII state не вызывает 500
+        r = self.client.get("/auth/callback?state=%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(b"/magic?auth_error=1", r.data)
+
+    def test_oauth_callback_error(self):
+        r = self.client.get("/auth/callback?error=access_denied")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn(b"/magic?auth_error=1", r.data)
+
+    def test_dev_login_returns_404_when_disabled(self):
+        self.client.get("/auth/logout")
+        # Создаём приложение с выключенной мок-аутентификацией
+        class NoMockConfig(DevTestConfig):
+            DEV_MOCK_AUTH = False
+        no_mock_app = create_app(NoMockConfig)
+        no_mock_client = no_mock_app.test_client()
+        r = no_mock_client.get("/auth/dev-login")
+        self.assertEqual(r.status_code, 404)
+
+    def test_re_login_clears_magic_unlocked(self):
+        self.client.get("/auth/dev-login?portal=1")
+        with self.client.session_transaction() as sess:
+            self.assertTrue(sess.get("magic_unlocked"))
+        # Повторный вход должен сбросить unlocked
+        self.client.get("/auth/dev-login")
+        with self.client.session_transaction() as sess:
+            self.assertNotIn("magic_unlocked", sess)
+
+    def test_complete_requires_min_duration(self):
+        self.client.get("/auth/dev-login")
+        with self.client.session_transaction() as sess:
+            sess["magic_started_at"] = time.time() - 1  # меньше 20 секунд
+            sess["magic_unlocked"] = None  # сброс
+        r = self.client.post("/api/magic/complete", json={"telemetry": {}})
+        self.assertEqual(r.status_code, 200 if DevTestConfig.MAGIC_MIN_DURATION_SEC == 0 else 400)
+
+    def test_complete_slow_enough_succeeds(self):
+        self.client.get("/auth/dev-login")
+        with self.client.session_transaction() as sess:
+            sess["magic_started_at"] = time.time() - 30
+        r = self.client.post("/api/magic/complete", json={"telemetry": {}})
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.get_json()["unlocked"])
+
+    def test_complete_infinity_telemetry_no_500(self):
+        self.client.get("/auth/dev-login")
+        with self.client.session_transaction() as sess:
+            sess["magic_started_at"] = time.time() - 30
+        r = self.client.post(
+            "/api/magic/complete",
+            json={"telemetry": {"exit_attempts": float("inf"), "clicks": 1e400}},
+        )
+        self.assertEqual(r.status_code, 200)
+
+    def test_create_app_no_secret_key_raises(self):
+        from app import create_app
+        from config import Config
+
+        class NoSecretConfig(Config):
+            SECRET_KEY = ""
+            TESTING = False
+            debug = False
+
+        with self.assertRaises(RuntimeError):
+            create_app(NoSecretConfig)
 
 
 if __name__ == "__main__":

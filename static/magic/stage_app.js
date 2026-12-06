@@ -500,13 +500,22 @@ document.addEventListener("copy", () => {
 
 window.addEventListener("pointerdown", (e) => {
   sfx.unlock();
+  // Первый пользовательский жест — переводим history в /magic
+  if (history.state?.magicTrap !== true) {
+    try { history.pushState({ magicTrap: true }, "", "/magic"); } catch {}
+  }
   if (stage === "ACT2_DARK") {
     darknessOverlay.style.setProperty("--mx", `${e.clientX}px`);
     darknessOverlay.style.setProperty("--my", `${e.clientY}px`);
   }
   if (stage !== "ACT4_FINALE") telemetry.clicks += 1;
 });
-window.addEventListener("keydown", () => sfx.unlock(), { once: true });
+window.addEventListener("keydown", () => {
+  sfx.unlock();
+  if (history.state?.magicTrap !== true) {
+    try { history.pushState({ magicTrap: true }, "", "/magic"); } catch {}
+  }
+}, { once: true });
 
 // Brand logo & EXIT button traps (never log out prematurely!)
 brandTrapBtn.addEventListener("click", () => {
@@ -1653,6 +1662,35 @@ function renderAct3Stuck99() {
     e.stopPropagation();
     if (stuckPhase !== "CLAMPED" || finished) return;
     sfx.metalClank(0.35);
+
+    // Если Matter.js не загружен — заглушка ломается за 3 клика
+    if (!window.Matter) {
+      stopperHits += 1;
+      stopper.classList.remove("shake");
+      void stopper.offsetWidth;
+      stopper.classList.add("shake");
+      if (stopperHits === 1) {
+        if (!warnedClamp) {
+          warnedClamp = true;
+          say(tDict().stuckClampTaunt);
+        } else {
+          say(tDict().stuckClampCracked);
+        }
+      } else if (stopperHits === 2) {
+        say(tDict().stuckClampCracked);
+      } else if (stopperHits >= 3) {
+        // 3 клика — заглушка сломана
+        sfx.boltSnap();
+        telemetry.broken_elements += 1;
+        stopper.classList.add("hidden");
+        stuckPhase = "SCANNER";
+        handle.classList.add("handle-ready");
+        say(tDict().stuckClampBroken(user.display_name));
+        startScannerCycle();
+      }
+      return;
+    }
+
     stopper.classList.remove("shake");
     void stopper.offsetWidth;
     stopper.classList.add("shake");
@@ -1963,63 +2001,6 @@ const finishBadgeDrag = (e) => {
 window.addEventListener("pointerup", finishBadgeDrag);
 window.addEventListener("pointercancel", finishBadgeDrag);
 
-function buildLocalFallbackReport() {
-  const durationSec = Number(
-    Math.max(1.0, Math.min(3600.0, (performance.now() - runStartedAt) / 1000)).toFixed(1)
-  );
-  const name = user.display_name || user.login || "Operator";
-  const wonRu = g("победил", "победила", "победил(а)");
-  const closedRu = g("закрыл", "закрыла", "закрыл(а)");
-  const closingRu = `Молодец, ${name}, ты ${wonRu}. Вот теперь будет настоящая магия — спасибо, что не ${closedRu} вкладку.`;
-  const closingEn = `Nice work, ${name}, you win. Now here is the real magic — thanks for not closing the tab.`;
-
-  let titleRu = "Упрямый испытатель";
-  let titleEn = "Relentless Tester";
-  let leadRu = "";
-  let leadEn = "";
-
-  if (telemetry.title_broken >= 3) {
-    titleRu = "Абсолютный вандал";
-    titleEn = "Total UI Vandal";
-    leadRu = `${name} ${g("разобрал", "разобрала", "разобрал(а)")} даже заголовок 404 и ${g("прорвался", "прорвалась", "прорвался(лась)")} к магии. Страница восстановлению не подлежит.`;
-    leadEn = `${name} dismantled even the 404 heading and broke through to the magic. Page is beyond repair.`;
-  } else if (telemetry.back_attempts >= 1 && telemetry.exit_attempts >= 1) {
-    titleRu = "Хронический беглец";
-    titleEn = "Chronic Escape Artist";
-    leadRu = `${name} ${g("пытался", "пыталась", "пытался(ась)")} сбежать со страницы, но всё равно ${g("прошёл", "прошла", "прошёл(а)")} темноту, файрвол и ${g("добрался", "добралась", "добрался(лась)")} до магии.`;
-    leadEn = `${name} tried fleeing the page, yet still beat the blackout, passed the firewall, and reached the magic.`;
-  } else if (telemetry.inspect_attempts >= 1) {
-    titleRu = "Любитель заглянуть под капот";
-    titleEn = "Under-the-Hood Inspector";
-    leadRu = `${name} ${g("пробовал", "пробовала", "пробовал(а)")} подглядеть в код, но всё равно честно ${g("взломал", "взломала", "взломал(а)")} протокол /magic.`;
-    leadEn = `${name} tried peeking under the hood, then still beat the /magic protocol.`;
-  } else if (durationSec <= 65.0) {
-    titleRu = "Спидраннер четвёртой стены";
-    titleEn = "Fourth-Wall Speedrunner";
-    leadRu = `${name} за ${durationSec} сек ${g("обошёл", "обошла", "обошёл(а)")} все ловушки, ${g("отключил", "отключила", "отключил(а)")} гравитацию и ${g("пронёс", "пронесла", "пронёс(ла)")} ключ через файрвол.`;
-    leadEn = `In just ${durationSec}s, ${name} beat every trap, killed gravity, and slipped the key past the firewall.`;
-  }
-
-  return {
-    unlocked: true,
-    clearance_code: "MRCHIX-404-SYNC",
-    duration_sec: durationSec,
-    user,
-    verdict: {
-      title_ru: titleRu,
-      title_en: titleEn,
-      summary_ru: leadRu ? `${leadRu}\n\n${closingRu}` : closingRu,
-      summary_en: leadEn ? `${leadEn}\n\n${closingEn}` : closingEn,
-      stats: {
-        duration_sec: durationSec,
-        escape_attempts: telemetry.exit_attempts + telemetry.back_attempts,
-        broken_elements: telemetry.broken_elements,
-        clicks: telemetry.clicks,
-      },
-    },
-  };
-}
-
 // ── Act 4: Server Completion & Minimalist Finale ───────────────────
 async function completePuzzle() {
   enterStage("ACT4_FINALE");
@@ -2030,54 +2011,66 @@ async function completePuzzle() {
   userBadge.classList.remove("is-key-ready", "key-hint-glow");
   userBadge.classList.add("key-consumed");
 
-  const status = document.getElementById("key-status");
+  const statusEl = document.getElementById("key-status");
   const input = document.getElementById("key-input");
   if (input) {
     input.value = `YANDEX-ID // ${user.login}`;
     input.disabled = true;
   }
-  if (status) {
-    status.textContent = tDict().keyAccepted(user.login);
-    status.style.color = "#9be6c3";
+  if (statusEl) {
+    statusEl.textContent = tDict().keyAccepted(user.login);
+    statusEl.style.color = "#9be6c3";
     keyStatusKind = "accepted";
   }
 
-  let serverReport = null;
   let cancelled = false;
-  addCleanup(() => {
-    cancelled = true;
-  });
+  addCleanup(() => { cancelled = true; });
 
   const fetchPromise = fetch("/api/magic/complete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ telemetry }),
-  })
-    .then((resp) => (resp.ok ? resp.json() : null))
-    .then((data) => {
-      if (data) serverReport = data;
-      return data;
-    })
-    .catch((err) => {
-      console.error("complete error:", err);
+  }).then(async (resp) => {
+    if (resp.status === 401) {
+      window.removeEventListener("beforeunload", () => {});
+      window.location.replace("/magic");
       return null;
-    })
-    .finally(() => {
-      pendingCompletePromise = null;
-    });
+    }
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    return resp.json();
+  }).catch((err) => {
+    console.error("complete error:", err);
+    return null;
+  });
 
   pendingCompletePromise = fetchPromise;
 
-  const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  // Ждём минимум 220мс для звука ключа и максимум 360мс ответа сервера — дальше открываем мгновенно
-  await Promise.all([
-    waitMs(220),
-    Promise.race([fetchPromise, waitMs(360)]),
-  ]);
-
+  const report = await fetchPromise;
   if (cancelled || stage !== "ACT4_FINALE") return;
+  pendingCompletePromise = null;
 
+  if (!report) {
+    // Ошибка сети или сервера — показываем retry
+    if (statusEl) {
+      statusEl.innerHTML = "";
+      statusEl.style.color = "#c96868";
+      const msg = document.createElement("span");
+      msg.textContent = lang === "en" ? "Connection error. Try again." : "Ошибка соединения. Попробуйте снова.";
+      statusEl.appendChild(msg);
+      statusEl.appendChild(document.createElement("br"));
+      const retryBtn = document.createElement("button");
+      retryBtn.type = "button";
+      retryBtn.className = "btn btn-metal-primary btn-xs font-mono text-[10px] uppercase tracking-[0.14em] mt-2";
+      retryBtn.textContent = lang === "en" ? "Retry" : "Повторить";
+      retryBtn.addEventListener("click", () => completePuzzle());
+      statusEl.appendChild(retryBtn);
+    }
+    return;
+  }
+
+  // Успешный ответ сервера — показываем финал
   sfx.finaleChord();
   physics.setGravity(false);
   physics.setFinaleMode(true);
@@ -2092,22 +2085,12 @@ async function completePuzzle() {
   exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "opacity-65");
   exitBtn.classList.add("exit-unlocked");
   brandTrapBtn.title = lang === "en" ? "Back to Home" : "На главную";
-  finaleReport = serverReport || buildLocalFallbackReport();
-  renderFinaleCard();
+  finaleReport = report;
+  renderFinaleCard(report);
   finaleCard.classList.remove("hidden");
-
-  // Если сервер дослал ответ чуть позже 360мс — молча обновляем код допуска и точное время
-  if (!serverReport) {
-    fetchPromise.then((lateReport) => {
-      if (lateReport && !cancelled && stage === "ACT4_FINALE") {
-        finaleReport = lateReport;
-        renderFinaleCard();
-      }
-    });
-  }
 }
 
-function renderFinaleCard() {
+function renderFinaleCard(report) {
   const d = tDict();
   document.title = d.pageTitleUnlocked;
   document.getElementById("finale-kicker").textContent = d.finaleKicker;
@@ -2119,11 +2102,10 @@ function renderFinaleCard() {
 
   exitBtn.textContent = d.btnLogout;
 
-  const rep = finaleReport;
-  const v = rep?.verdict;
-  const u = rep?.user || user;
+  const v = report?.verdict;
+  const u = report?.user || user;
 
-  document.getElementById("finale-code").textContent = rep?.clearance_code || "MRCHIX-404-OK";
+  document.getElementById("finale-code").textContent = report?.clearance_code || "MRCHIX-404-OK";
   document.getElementById("finale-user-line").textContent = `${u.display_name} // @${u.login}`;
   document.getElementById("finale-verdict-title").textContent =
     lang === "en" ? v?.title_en || "Magic Unlocked" : v?.title_ru || "Магия открыта";
@@ -2152,7 +2134,7 @@ function renderFinaleCard() {
   }
 
   const stats = v?.stats || {
-    duration_sec: rep?.duration_sec ?? 0,
+    duration_sec: report?.duration_sec ?? 0,
     broken_elements: telemetry.broken_elements,
   };
   const statsEl = document.getElementById("finale-stats");
@@ -2283,7 +2265,7 @@ function refreshStageLanguage() {
       }
       break;
     case "ACT4_FINALE":
-      renderFinaleCard();
+      renderFinaleCard(finaleReport);
       break;
     default:
       break;
@@ -2454,6 +2436,10 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   runStartedAt = performance.now();
   try {
     const resp = await fetch("/api/magic/init");
+    if (resp.status === 401) {
+      window.location.replace("/magic");
+      return;
+    }
     if (resp.ok) {
       const data = await resp.json();
       if (data.user) {

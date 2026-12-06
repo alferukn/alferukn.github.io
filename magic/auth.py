@@ -80,9 +80,17 @@ def yandex_callback():
         request.args.get("error")
         or not expected_state
         or not received_state
-        or not secrets.compare_digest(expected_state, received_state)
+        or not secrets.compare_digest(expected_state.encode("utf-8"), received_state.encode("utf-8"))
         or not code
     ):
+        if request.args.get("error"):
+            current_app.logger.warning("Yandex OAuth error: %s", request.args.get("error"))
+        elif not expected_state or not received_state:
+            current_app.logger.warning("OAuth state mismatch: missing state")
+        elif not secrets.compare_digest(expected_state.encode("utf-8"), received_state.encode("utf-8")):
+            current_app.logger.warning("OAuth state mismatch: values differ")
+        if not code:
+            current_app.logger.warning("OAuth missing authorization code")
         return redirect(AUTH_ERROR_REDIRECT)
 
     try:
@@ -99,6 +107,7 @@ def yandex_callback():
         token_resp.raise_for_status()
         access_token = token_resp.json().get("access_token")
         if not access_token:
+            current_app.logger.warning("OAuth missing access_token in response")
             return redirect(AUTH_ERROR_REDIRECT)
 
         info_resp = requests.get(
@@ -108,12 +117,15 @@ def yandex_callback():
         )
         info_resp.raise_for_status()
         info = info_resp.json()
-    except (requests.RequestException, ValueError):
+    except (requests.RequestException, ValueError) as exc:
+        current_app.logger.warning("OAuth request failed: %s", exc)
         return redirect(AUTH_ERROR_REDIRECT)
 
     if not info.get("id"):
+        current_app.logger.warning("OAuth info missing user id")
         return redirect(AUTH_ERROR_REDIRECT)
 
+    session.clear()
     login = info.get("login")
     real_name = info.get("real_name")
     session["user"] = {
@@ -139,6 +151,7 @@ def dev_login():
     if not current_app.config.get("DEV_MOCK_AUTH"):
         abort(404)
 
+    session.clear()
     session["user"] = {
         "id": "dev_42",
         "login": "mrchix_dev",

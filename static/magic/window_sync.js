@@ -44,14 +44,19 @@ class WindowManager {
     window.addEventListener("pageshow", (event) => {
       if (event.persisted && that.#removed) {
         that.#removed = false;
-        // Если окна нет в localStorage — перерегистрируем
-        if (!that.#windows) that.#windows = [];
+        // Перечитываем актуальные данные из localStorage
+        try {
+          that.#windows = JSON.parse(localStorage.getItem("windows")) || [];
+        } catch {
+          that.#windows = [];
+        }
         const idx = that.getWindowIndexFromId(that.#id);
         if (idx === -1 && that.#winData) {
           that.#winData.shape = that.getWinShape();
           that.#windows.push(that.#winData);
           that.updateWindowsLocalStorage();
         }
+        that.#winChangeCallback?.();
       }
     });
   }

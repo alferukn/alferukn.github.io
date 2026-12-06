@@ -11,6 +11,12 @@ def create_app(config_class=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
     app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+    if not app.config.get("TESTING") and not app.debug:
+        sk = app.config.get("SECRET_KEY")
+        if not sk or sk == "change-me-to-random-secret":
+            raise RuntimeError("FLASK_SECRET_KEY must be set in production")
+
     asset_version = str(int(time.time()))
 
     app.wsgi_app = ProxyFix(  # type: ignore[method-assign]

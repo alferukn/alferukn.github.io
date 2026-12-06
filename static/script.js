@@ -151,9 +151,11 @@ function applyProfileConfig() {
 }
 
 function setLanguage(lang) {
-  const dict = TRANSLATIONS[lang] || TRANSLATIONS.ru;
+  // Принимаем только "ru" или "en"
+  const safeLang = lang === "en" ? "en" : "ru";
+  const dict = TRANSLATIONS[safeLang] || TRANSLATIONS.ru;
 
-  document.documentElement.setAttribute("lang", lang);
+  document.documentElement.setAttribute("lang", safeLang);
   document.title = dict.page_title;
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
@@ -164,11 +166,11 @@ function setLanguage(lang) {
   });
 
   document.querySelectorAll("[data-lang-btn]").forEach((btn) => {
-    const isActive = btn.getAttribute("data-lang-btn") === lang;
+    const isActive = btn.getAttribute("data-lang-btn") === safeLang;
     btn.classList.toggle("lang-active", isActive);
   });
 
-  localStorage.setItem("site_lang", lang);
+  localStorage.setItem("site_lang", safeLang);
 }
 
 function initSite() {

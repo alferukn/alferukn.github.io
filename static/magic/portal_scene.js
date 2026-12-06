@@ -44,8 +44,21 @@ if (new URLSearchParams(window.location.search).get("clear")) {
   localStorage.removeItem("count");
 }
 
+let retryCount = 0;
+const MAX_RETRIES = 50;
+
 function tryStart() {
   if (typeof THREE === "undefined") {
+    retryCount++;
+    if (retryCount >= MAX_RETRIES) {
+      const canvas = document.getElementById("portal-canvas");
+      if (canvas) {
+        canvas.insertAdjacentHTML("afterend",
+          '<p class="portal-error" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#c96868;font-family:monospace;font-size:12px;text-align:center;z-index:99">WebGL is not available in your browser.</p>'
+        );
+      }
+      return;
+    }
     setTimeout(tryStart, 60);
     return;
   }
@@ -92,8 +105,17 @@ function setupScene() {
   scene.add(camera);
 
   const canvas = document.getElementById("portal-canvas");
-  renderer = new t.WebGLRenderer({ canvas, antialias: true, depthBuffer: true });
+  try {
+    renderer = new t.WebGLRenderer({ canvas, antialias: true, depthBuffer: true });
+  } catch (e) {
+    canvas.insertAdjacentHTML("afterend",
+      '<p class="portal-error" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#c96868;font-family:monospace;font-size:12px;text-align:center;z-index:99">WebGL initialization failed.</p>'
+    );
+    return;
+  }
   renderer.setPixelRatio(pixR);
+
+  if (!renderer) return;
 
   world = new t.Object3D();
   scene.add(world);

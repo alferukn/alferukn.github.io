@@ -52,9 +52,21 @@ def api_magic_init():
 @login_required_api
 def api_magic_complete():
     user = get_current_user()
-    data = request.get_json(silent=True) or {}
-    telemetry = data.get("telemetry") if isinstance(data, dict) else {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "invalid_json"}), 400
+    telemetry = data.get("telemetry")
+    if telemetry is not None and not isinstance(telemetry, dict):
+        return jsonify({"error": "invalid_telemetry"}), 400
+
     started_at = session.get("magic_started_at")
+    if not isinstance(started_at, (int, float)):
+        return jsonify({"error": "too_fast"}), 400
+
+    min_dur = current_app.config.get("MAGIC_MIN_DURATION_SEC", 20)
+    if time.time() - started_at < min_dur:
+        return jsonify({"error": "too_fast"}), 400
+
     report = build_completion_report(user, telemetry, started_at)
     session["magic_unlocked"] = True
     report["portal_url"] = "/magic/portal"

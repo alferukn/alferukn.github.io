@@ -6,7 +6,7 @@ from typing import Any
 def _safe_int(value: Any, minimum: int = 0, maximum: int = 9999) -> int:
     try:
         n = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return minimum
     return max(minimum, min(maximum, n))
 
@@ -14,7 +14,7 @@ def _safe_int(value: Any, minimum: int = 0, maximum: int = 9999) -> int:
 def _safe_float(value: Any, minimum: float = 0.0, maximum: float = 36000.0) -> float:
     try:
         f = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return minimum
     if f != f:  # NaN guard
         return minimum
