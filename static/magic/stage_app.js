@@ -26,7 +26,7 @@ let lastExitAlertAt = 0;
 let attemptedUnloadAt = 0;
 let typeTimer = null;
 let finaleReport = null;
-let pendingCompletePromise = null;
+let finaleStatus = "idle"; // "idle" | "loading" | "ready" | "error"
 let sliderRollRaf = null;
 let chaseStep = 0;
 let runStartedAt = performance.now();
@@ -2006,74 +2006,15 @@ window.addEventListener("pointercancel", finishBadgeDrag);
 // ── Act 4: Server Completion & Minimalist Finale ───────────────────
 async function completePuzzle() {
   enterStage("ACT4_FINALE");
+  finaleStatus = "loading";
+  finaleReport = null;
+
+  // Сразу открываем финал (до ответа сервера)
+  sfx.keyInsert();
+  sfx.finaleChord();
   physics.clearAllImpactZones();
   physics.clearTether();
   physics.setFirewall(false);
-  sfx.keyInsert();
-  userBadge.classList.remove("is-key-ready", "key-hint-glow");
-  userBadge.classList.add("key-consumed");
-
-  const statusEl = document.getElementById("key-status");
-  const input = document.getElementById("key-input");
-  if (input) {
-    input.value = `YANDEX-ID // ${user.login}`;
-    input.disabled = true;
-  }
-  if (statusEl) {
-    statusEl.textContent = tDict().keyAccepted(user.login);
-    statusEl.style.color = "#9be6c3";
-    keyStatusKind = "accepted";
-  }
-
-  let cancelled = false;
-  addCleanup(() => { cancelled = true; });
-
-  const fetchPromise = fetch("/api/magic/complete", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ telemetry }),
-  }).then(async (resp) => {
-    if (resp.status === 401) {
-      suppressUnload = true;
-      window.location.replace("/magic");
-      return null;
-    }
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}`);
-    }
-    return resp.json();
-  }).catch((err) => {
-    console.error("complete error:", err);
-    return null;
-  });
-
-  pendingCompletePromise = fetchPromise;
-
-  const report = await fetchPromise;
-  if (cancelled || stage !== "ACT4_FINALE") return;
-  pendingCompletePromise = null;
-
-  if (!report) {
-    // Ошибка сети или сервера — показываем retry
-    if (statusEl) {
-      statusEl.innerHTML = "";
-      statusEl.style.color = "#c96868";
-      const msg = document.createElement("span");
-      msg.textContent = lang === "en" ? "Connection error. Try again." : "Ошибка соединения. Попробуйте снова.";
-      statusEl.appendChild(msg);
-      statusEl.appendChild(document.createElement("br"));
-      const retryBtn = document.createElement("button");
-      retryBtn.type = "button";
-      retryBtn.className = "btn btn-metal-primary btn-xs font-mono text-[10px] uppercase tracking-[0.14em] mt-2";
-      retryBtn.textContent = lang === "en" ? "Retry" : "Повторить";
-      retryBtn.addEventListener("click", () => completePuzzle());
-      statusEl.appendChild(retryBtn);
-    }
-    return;
-  }
-
-  // Успешный ответ сервера — показываем финал
-  sfx.finaleChord();
   physics.setGravity(false);
   physics.setFinaleMode(true);
   gravityOn = false;
@@ -2081,15 +2022,95 @@ async function completePuzzle() {
   gravityBtn.classList.remove("gravity-locked");
   gravityBtn.classList.add("gravity-off");
 
+  userBadge.classList.remove("is-key-ready", "key-hint-glow");
+  userBadge.classList.add("key-consumed");
+
   resetStageLayouts();
   stageMain.classList.add("mode-finale");
   stageCard.classList.add("hidden");
   exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "opacity-65");
   exitBtn.classList.add("exit-unlocked");
   brandTrapBtn.title = lang === "en" ? "Back to Home" : "На главную";
-  finaleReport = report;
-  renderFinaleCard(report);
+
+  renderFinaleCard(null); // состояние "loading"
   finaleCard.classList.remove("hidden");
+
+  const input = document.getElementById("key-input");
+  if (input) {
+    input.value = `YANDEX-ID // ${user.login}`;
+    input.disabled = true;
+  }
+
+  let cancelled = false;
+  addCleanup(() => { cancelled = true; });
+
+  try {
+    const resp = await fetch("/api/magic/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ telemetry }),
+    });
+
+    if (cancelled || stage !== "ACT4_FINALE") return;
+
+    if (resp.status === 401) {
+      suppressUnload = true;
+      window.location.replace("/magic");
+      return;
+    }
+
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+
+    const report = await resp.json();
+    if (cancelled || stage !== "ACT4_FINALE") return;
+    finaleStatus = "ready";
+    finaleReport = report;
+    renderFinaleCard(report);
+  } catch (err) {
+    console.error("complete error:", err);
+    if (cancelled || stage !== "ACT4_FINALE") return;
+    finaleStatus = "error";
+    renderFinaleCard(null); // перерисовываем с ошибкой
+  }
+}
+
+async function retryComplete() {
+  if (stage !== "ACT4_FINALE") return;
+  finaleStatus = "loading";
+  renderFinaleCard(null); // показываем "loading" снова
+
+  try {
+    const resp = await fetch("/api/magic/complete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ telemetry }),
+    });
+
+    if (stage !== "ACT4_FINALE") return;
+
+    if (resp.status === 401) {
+      suppressUnload = true;
+      window.location.replace("/magic");
+      return;
+    }
+
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+
+    const report = await resp.json();
+    if (stage !== "ACT4_FINALE") return;
+    finaleStatus = "ready";
+    finaleReport = report;
+    renderFinaleCard(report);
+  } catch (err) {
+    console.error("retry complete error:", err);
+    if (stage !== "ACT4_FINALE") return;
+    finaleStatus = "error";
+    renderFinaleCard(null);
+  }
 }
 
 function renderFinaleCard(report) {
@@ -2104,16 +2125,8 @@ function renderFinaleCard(report) {
 
   exitBtn.textContent = d.btnLogout;
 
-  const v = report?.verdict;
+  // Аватар
   const u = report?.user || user;
-
-  document.getElementById("finale-code").textContent = report?.clearance_code || "MRCHIX-404-OK";
-  document.getElementById("finale-user-line").textContent = `${u.display_name} // @${u.login}`;
-  document.getElementById("finale-verdict-title").textContent =
-    lang === "en" ? v?.title_en || "Magic Unlocked" : v?.title_ru || "Магия открыта";
-  document.getElementById("finale-verdict-summary").textContent =
-    lang === "en" ? v?.summary_en || "" : v?.summary_ru || "";
-
   const avatarWrap = document.getElementById("finale-avatar-wrap");
   avatarWrap.textContent = "";
   if (u.avatar_url) {
@@ -2133,6 +2146,63 @@ function renderFinaleCard(report) {
     mono.className = "avatar-monogram";
     mono.textContent = "†";
     avatarWrap.appendChild(mono);
+  }
+  document.getElementById("finale-user-line").textContent = `${u.display_name} // @${u.login}`;
+
+  const portalBtn = document.getElementById("btn-portal");
+
+  if (finaleStatus === "loading") {
+    document.getElementById("finale-code").textContent = "SYNC...";
+    document.getElementById("finale-verdict-title").textContent =
+      lang === "en" ? "SYNCHRONIZING" : "СИНХРОНИЗАЦИЯ";
+    document.getElementById("finale-verdict-summary").innerHTML =
+      lang === "en" ? "Syncing with server..." : "Синхронизация с сервером...";
+    if (portalBtn) {
+      portalBtn.classList.add("pointer-events-none", "opacity-50");
+      portalBtn.setAttribute("aria-disabled", "true");
+    }
+    document.getElementById("finale-stats").textContent = "";
+    return;
+  }
+
+  if (finaleStatus === "error") {
+    document.getElementById("finale-code").textContent = "ERR";
+    document.getElementById("finale-verdict-title").textContent =
+      lang === "en" ? "CONNECTION ERROR" : "ОШИБКА СОЕДИНЕНИЯ";
+    const summaryEl = document.getElementById("finale-verdict-summary");
+    summaryEl.innerHTML = "";
+    const msg = document.createElement("span");
+    msg.textContent =
+      lang === "en"
+        ? "Connection error. Try again."
+        : "Ошибка соединения. Попробуйте снова.";
+    summaryEl.appendChild(msg);
+    summaryEl.appendChild(document.createElement("br"));
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.className = "btn btn-metal-primary btn-xs font-mono text-[10px] uppercase tracking-[0.14em] mt-2";
+    retryBtn.textContent = lang === "en" ? "Retry" : "Повторить";
+    retryBtn.addEventListener("click", retryComplete);
+    summaryEl.appendChild(retryBtn);
+    if (portalBtn) {
+      portalBtn.classList.add("pointer-events-none", "opacity-50");
+      portalBtn.setAttribute("aria-disabled", "true");
+    }
+    document.getElementById("finale-stats").textContent = "";
+    return;
+  }
+
+  // "ready" state
+  const v = report?.verdict;
+  document.getElementById("finale-code").textContent = report?.clearance_code || "MRCHIX-404-OK";
+  document.getElementById("finale-verdict-title").textContent =
+    lang === "en" ? v?.title_en || "Magic Unlocked" : v?.title_ru || "Магия открыта";
+  document.getElementById("finale-verdict-summary").textContent =
+    lang === "en" ? v?.summary_en || "" : v?.summary_ru || "";
+
+  if (portalBtn) {
+    portalBtn.classList.remove("pointer-events-none", "opacity-50");
+    portalBtn.removeAttribute("aria-disabled");
   }
 
   const stats = v?.stats || {
@@ -2267,16 +2337,7 @@ function refreshStageLanguage() {
       }
       break;
     case "ACT4_FINALE":
-      if (finaleReport) {
-        renderFinaleCard(finaleReport);
-      } else {
-        // Обновляем текст ошибки/retry при переключении языка во время ошибки соединения
-        const statusEl = document.getElementById("key-status");
-        if (statusEl && statusEl.querySelector("button")) {
-          const btn = statusEl.querySelector("button");
-          btn.textContent = lang === "en" ? "Retry" : "Повторить";
-        }
-      }
+      renderFinaleCard(finaleReport);
       break;
     default:
       break;
@@ -2380,19 +2441,9 @@ function syncLangButtons() {
 
 const portalBtn = document.getElementById("btn-portal");
 if (portalBtn) {
-  portalBtn.addEventListener("click", async (e) => {
-    if (pendingCompletePromise) {
+  portalBtn.addEventListener("click", (e) => {
+    if (finaleStatus !== "ready") {
       e.preventDefault();
-      // Открываем окно СИНХРОННО до await (Safari не блокирует popup)
-      const targetUrl = portalBtn.getAttribute("href") || "/magic/portal";
-      const newTab = window.open("", "_blank");
-      if (newTab) newTab.opener = null;
-      await pendingCompletePromise;
-      if (newTab && !newTab.closed) {
-        newTab.location.href = targetUrl;
-      } else {
-        window.location.href = targetUrl;
-      }
     }
   });
 }
@@ -2434,7 +2485,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   contextTrappedOnce = false;
   attemptedUnloadAt = 0;
   finaleReport = null;
-  pendingCompletePromise = null;
+  finaleStatus = "idle";
   runStartedAt = performance.now();
 
   try { await fetch("/api/magic/init?reset=1"); } catch {}
