@@ -465,12 +465,25 @@ body.magic-page::before {
 }
 
 .header-trap-btn {
-  color: rgba(212, 220, 215, 0.82);
+  min-width: 2.35rem;
+  color: rgba(155, 230, 195, 0.78);
+  border-color: rgba(143, 163, 153, 0.35);
 }
 
 .header-trap-btn:hover {
   background: rgba(59, 92, 77, 0.45) !important;
   color: #ffffff !important;
+}
+
+.header-trap-btn.trap-glitch-idle {
+  animation: trap-glitch-idle 2.4s ease-in-out infinite;
+}
+
+@keyframes trap-glitch-idle {
+  0%, 82%, 100% { transform: translate(0, 0); }
+  86% { transform: translate(-1px, 0.5px); color: #9be6c3; }
+  90% { transform: translate(1.5px, -0.5px); }
+  94% { transform: translate(-0.5px, 0); }
 }
 
 .word-trap {

@@ -117,7 +117,7 @@ const I18N = {
     ],
     decoyTaunt: "Мимо — это обманка!",
     escapedHeaderLine: (n) =>
-      `Всё, кнопка удалена со страницы. Можешь расходиться, ${n}.`,
+      `Всё, кнопка вылетела со страницы. Разве что пара битых символов в памяти застряла... Можешь расходиться, ${n}.`,
     wordTrapPrefix: "Хватит гоняться за этой ",
     wordTrapWord: "кнопкой",
     wordTrapSuffix: (n) => `, ${n}! Её здесь больше нет!`,
@@ -222,7 +222,7 @@ const I18N = {
     ],
     decoyTaunt: "Decoy!",
     escapedHeaderLine: (n) =>
-      `Button deleted from the page. Nothing left here, ${n}.`,
+      `Button wiped from the page. Might be a stray glitch stuck in memory... Nothing else here, ${n}.`,
     wordTrapPrefix: "Stop chasing that ",
     wordTrapWord: "button",
     wordTrapSuffix: (n) => `, ${n}! It's gone!`,
@@ -933,7 +933,7 @@ function startFullScreenChase(secretBtn, slot) {
         physics.spawnDebrisFromRect(r, clone, { vx: (Math.random() - 0.5) * 150, vy: -70, vrot: 3 });
         dBtn.remove();
       }
-      renderAct2HeaderEscape();
+      renderAct2HeaderEscape(fromX, fromY);
       return;
     }
 
@@ -999,7 +999,7 @@ function removeHeaderTrap() {
   document.getElementById("btn-header-trap")?.remove();
 }
 
-function renderAct2HeaderEscape() {
+function renderAct2HeaderEscape(fromX = null, fromY = null) {
   enterStage("ACT2_HEADER");
   sfx.escapeSqueak();
   actArea.innerHTML = "";
@@ -1007,21 +1007,66 @@ function renderAct2HeaderEscape() {
   say(tDict().escapedHeaderLine(user.display_name));
 
   removeHeaderTrap();
+
+  const REST_GLYPHS = ["▓▒", "░×", "ø#", "⌬░", "▒▓", "×§"];
+  const BURST_GLYPHS = ["¿?", "▓!", "#░", "╳▒", "§?", "ø×"];
+
   const trap = document.createElement("button");
   trap.type = "button";
   trap.id = "btn-header-trap";
-  trap.className = "join-item btn btn-xs font-mono tracking-wider px-2 header-trap-btn trap-appear";
-  trap.textContent = "MG";
+  trap.className = "join-item btn btn-xs font-mono tracking-wider px-1.5 header-trap-btn trap-appear";
+  trap.textContent = REST_GLYPHS[0];
+  trap.setAttribute("aria-label", "Corrupted signal");
+
+  trap.addEventListener("animationend", () => {
+    trap.classList.remove("trap-appear");
+    trap.classList.add("trap-glitch-idle");
+  }, { once: true });
+
   trap.addEventListener("click", () => {
     trap.remove();
     renderAct2WordEscape();
   });
   langJoin.appendChild(trap);
 
+  let burstTimer = null;
+  const triggerGlitchBurst = () => {
+    if (!trap.isConnected || stage !== "ACT2_HEADER") return;
+    clearInterval(burstTimer);
+    let step = 0;
+    burstTimer = setInterval(() => {
+      if (!trap.isConnected || stage !== "ACT2_HEADER") {
+        clearInterval(burstTimer);
+        return;
+      }
+      if (step < 3) {
+        trap.textContent = BURST_GLYPHS[Math.floor(Math.random() * BURST_GLYPHS.length)];
+        step += 1;
+      } else {
+        clearInterval(burstTimer);
+        trap.textContent = REST_GLYPHS[Math.floor(Math.random() * REST_GLYPHS.length)];
+      }
+    }, 65);
+  };
+
+  const idleTimer = setInterval(triggerGlitchBurst, 1750);
+  trap.addEventListener("pointerenter", triggerGlitchBurst);
+
+  addCleanup(() => {
+    clearInterval(idleTimer);
+    clearInterval(burstTimer);
+    trap.remove();
+  });
+
   requestAnimationFrame(() => {
     if (!trap.isConnected) return;
     const r = trap.getBoundingClientRect();
-    physics.spawnPulse(r.left + r.width / 2, r.top + r.height / 2, 54);
+    const tx = r.left + r.width / 2;
+    const ty = r.top + r.height / 2;
+    if (fromX !== null && fromY !== null) {
+      physics.addTrail(fromX, fromY, tx, ty);
+    }
+    physics.spawnPulse(tx, ty, 58);
   });
 }
 
