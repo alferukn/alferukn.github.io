@@ -84,7 +84,7 @@ function init() {
   initialized = true;
 
   setTimeout(() => {
-    setupScene();
+    if (!setupScene()) return;
     setupWindowManager();
     resize();
     updateWindowShape(false);
@@ -111,14 +111,13 @@ function setupScene() {
     canvas.insertAdjacentHTML("afterend",
       '<p class="portal-error" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#c96868;font-family:monospace;font-size:12px;text-align:center;z-index:99">WebGL initialization failed.</p>'
     );
-    return;
+    return false;
   }
   renderer.setPixelRatio(pixR);
 
-  if (!renderer) return;
-
   world = new t.Object3D();
   scene.add(world);
+  return true;
 }
 
 function setupWindowManager() {

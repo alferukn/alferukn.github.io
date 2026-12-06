@@ -33,6 +33,7 @@ let runStartedAt = performance.now();
 let darkSwitchMovesLeft = 1;
 let channelADone = false;
 let keyStatusKind = null;
+let suppressUnload = false;
 let stuckPhase = "LOADING";
 let stuckScanState = "idle";
 let stageCleanups = [];
@@ -453,7 +454,7 @@ document.addEventListener("mouseleave", (e) => {
 });
 
 window.addEventListener("beforeunload", (e) => {
-  if (stage === "ACT4_FINALE") return;
+  if (stage === "ACT4_FINALE" || suppressUnload) return;
   attemptedUnloadAt = Date.now();
   e.preventDefault();
   e.returnValue = "";
@@ -1677,6 +1678,7 @@ function renderAct3Stuck99() {
           say(tDict().stuckClampCracked);
         }
       } else if (stopperHits === 2) {
+        stopper.classList.add("cracked");
         say(tDict().stuckClampCracked);
       } else if (stopperHits >= 3) {
         // 3 клика — заглушка сломана
@@ -2032,7 +2034,7 @@ async function completePuzzle() {
     body: JSON.stringify({ telemetry }),
   }).then(async (resp) => {
     if (resp.status === 401) {
-      window.removeEventListener("beforeunload", () => {});
+      suppressUnload = true;
       window.location.replace("/magic");
       return null;
     }
@@ -2265,7 +2267,16 @@ function refreshStageLanguage() {
       }
       break;
     case "ACT4_FINALE":
-      renderFinaleCard(finaleReport);
+      if (finaleReport) {
+        renderFinaleCard(finaleReport);
+      } else {
+        // Обновляем текст ошибки/retry при переключении языка во время ошибки соединения
+        const statusEl = document.getElementById("key-status");
+        if (statusEl && statusEl.querySelector("button")) {
+          const btn = statusEl.querySelector("button");
+          btn.textContent = lang === "en" ? "Retry" : "Повторить";
+        }
+      }
       break;
     default:
       break;
@@ -2437,6 +2448,7 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   try {
     const resp = await fetch("/api/magic/init");
     if (resp.status === 401) {
+      suppressUnload = true;
       window.location.replace("/magic");
       return;
     }

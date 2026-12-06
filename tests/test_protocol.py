@@ -21,7 +21,6 @@ class DevTestConfig(Config):
     TESTING = True
     SECRET_KEY = "test-secret"
     DEV_MOCK_AUTH = True
-    MAGIC_MIN_DURATION_SEC = 0  # disable minimum-duration guard in tests
 
 
 class TestMagicProtocol(unittest.TestCase):
@@ -172,6 +171,8 @@ class TestMagicRoutes(unittest.TestCase):
 
     def test_oauth_callback_non_ascii_state(self):
         # non-ASCII state не вызывает 500
+        with self.client.session_transaction() as sess:
+            sess["oauth_state"] = "valid-ascii-state"
         r = self.client.get("/auth/callback?state=%D0%BF%D1%80%D0%B8%D0%B2%D0%B5%D1%82")
         self.assertEqual(r.status_code, 302)
         self.assertIn(b"/magic?auth_error=1", r.data)
@@ -204,9 +205,8 @@ class TestMagicRoutes(unittest.TestCase):
         self.client.get("/auth/dev-login")
         with self.client.session_transaction() as sess:
             sess["magic_started_at"] = time.time() - 1  # меньше 20 секунд
-            sess["magic_unlocked"] = None  # сброс
         r = self.client.post("/api/magic/complete", json={"telemetry": {}})
-        self.assertEqual(r.status_code, 200 if DevTestConfig.MAGIC_MIN_DURATION_SEC == 0 else 400)
+        self.assertEqual(r.status_code, 400)
 
     def test_complete_slow_enough_succeeds(self):
         self.client.get("/auth/dev-login")
