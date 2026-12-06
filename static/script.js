@@ -1,12 +1,12 @@
 const PROFILE_CONFIG = {
   links: {
     github: "https://github.com/alferukn",
-    telegram: "https://t.me/Mrban228",
+    telegram: "https://t.me/alferukn",
     email: "mailto:alferukn@gmail.com"
   },
   handles: {
     github: "@alferukn",
-    telegram: "@Mrban228",
+    telegram: "@alferukn",
     email: "alferukn@gmail.com"
   },
   music: {

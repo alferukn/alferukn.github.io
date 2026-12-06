@@ -878,9 +878,11 @@ body.magic-page::before {
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  z-index: 38;
+  z-index: 60;
   width: min(90vw, 410px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.9), 0 0 28px rgba(59, 92, 77, 0.25);
+  background: linear-gradient(180deg, #0f1714 0%, #070b0a 100%);
+  border: 1px solid rgba(155, 230, 195, 0.55);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.96), 0 0 32px rgba(59, 92, 77, 0.35);
   animation: hint-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
