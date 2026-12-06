@@ -32,6 +32,7 @@ let chaseStep = 0;
 let runStartedAt = performance.now();
 let darkSwitchMovesLeft = 1;
 let channelADone = false;
+let keyStatusKind = null;
 let stuckPhase = "LOADING";
 let stuckScanState = "idle";
 let stageCleanups = [];
@@ -1014,11 +1015,8 @@ function renderAct2HeaderEscape() {
   });
 }
 
-function renderAct2WordEscape() {
-  enterStage("ACT2_WORD");
-  sfx.escapeSqueak();
+function renderAct2WordMarkup() {
   if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
-
   const d = tDict();
   narratorEl.textContent = "";
   narratorEl.appendChild(document.createTextNode(d.wordTrapPrefix));
@@ -1035,8 +1033,14 @@ function renderAct2WordEscape() {
   narratorEl.appendChild(document.createTextNode(d.wordTrapSuffix(user.display_name)));
 }
 
-function generateSpacedDarkSpots(count, avoidXPct, avoidYPct, minFirstDist = 40) {
-  const spots = [];
+function renderAct2WordEscape() {
+  enterStage("ACT2_WORD");
+  sfx.escapeSqueak();
+  renderAct2WordMarkup();
+}
+
+function generateSpacedDarkSpots(count, avoidXPct, avoidYPct, minFirstDist = 40, existingSpots = []) {
+  const spots = [...existingSpots];
   for (let i = 0; i < count; i++) {
     let best = { x: 18 + (i * 17) % 68, y: 22 + (i * 23) % 60 };
     let bestScore = -1;
@@ -1061,7 +1065,7 @@ function generateSpacedDarkSpots(count, avoidXPct, avoidYPct, minFirstDist = 40)
     }
     spots.push(best);
   }
-  return spots;
+  return spots.slice(existingSpots.length);
 }
 
 function renderAct2Blackout(e) {
@@ -1126,7 +1130,13 @@ lightSwitchBtn.addEventListener("click", (e) => {
 
     const cxPct = (e.clientX / window.innerWidth) * 100;
     const cyPct = (e.clientY / window.innerHeight) * 100;
-    const [nextSpot] = generateSpacedDarkSpots(1, cxPct, cyPct, 38);
+
+    // Учитываем уже расставленные ложные рубильники, чтобы реальный не прыгнул поверх
+    const existingSpots = [
+      { x: parseFloat(decoySwitch1.style.left), y: parseFloat(decoySwitch1.style.top) },
+      { x: parseFloat(decoySwitch2.style.left), y: parseFloat(decoySwitch2.style.top) },
+    ];
+    const [nextSpot] = generateSpacedDarkSpots(1, cxPct, cyPct, 38, existingSpots);
     lightSwitchBtn.style.left = `${nextSpot.x.toFixed(1)}%`;
     lightSwitchBtn.style.top = `${nextSpot.y.toFixed(1)}%`;
     showAlertBanner(tDict().darkSwitchDodged);
@@ -1792,6 +1802,7 @@ function renderAct3Key() {
   status.textContent = "";
   status.style.color = "";
   zone.classList.remove("drag-over", "shake");
+  keyStatusKind = null;
 
   const onKeyInput = () => {
     if (stage !== "ACT3_KEY") return;
@@ -1799,6 +1810,7 @@ function renderAct3Key() {
     input.value = "█".repeat(len);
     status.textContent = tDict().keyRejected;
     status.style.color = "#c96868";
+    keyStatusKind = "rejected";
     zone.classList.remove("shake");
     void zone.offsetWidth;
     zone.classList.add("shake");
@@ -1890,6 +1902,7 @@ window.addEventListener("pointermove", (e) => {
     if (status) {
       status.textContent = tDict().firewallHit;
       status.style.color = "#c96868";
+      keyStatusKind = "firewall";
     }
     return;
   }
@@ -2026,6 +2039,7 @@ async function completePuzzle() {
   if (status) {
     status.textContent = tDict().keyAccepted(user.login);
     status.style.color = "#9be6c3";
+    keyStatusKind = "accepted";
   }
 
   let serverReport = null;
@@ -2191,6 +2205,10 @@ function refreshStageLanguage() {
       if (document.getElementById("cover-plate-label")) document.getElementById("cover-plate-label").textContent = d.coverPlateText;
       if (document.getElementById("btn-secret")) document.getElementById("btn-secret").textContent = d.btnSecret;
       break;
+    case "ACT1_SLOTTING":
+      stageKicker.textContent = d.kicker404;
+      if (document.getElementById("btn-secret")) document.getElementById("btn-secret").textContent = d.btnSecret;
+      break;
     case "ACT2_READY":
       stageKicker.textContent = d.kicker404;
       say(d.secretRevealedLine(user.display_name), true);
@@ -2208,7 +2226,7 @@ function refreshStageLanguage() {
       say(d.escapedHeaderLine(user.display_name), true);
       break;
     case "ACT2_WORD":
-      renderAct2WordEscape();
+      renderAct2WordMarkup();
       break;
     case "ACT2_DARK":
       lightSwitchBtn.textContent = d.lightSwitchText;
@@ -2247,6 +2265,22 @@ function refreshStageLanguage() {
       keyHintKicker.textContent = d.keyHintKicker;
       keyHintText.textContent = d.keyHintText;
       say(d.keyIntro(user.display_name), true);
+      // Обновляем перевод #key-status, если он не пустой
+      if (keyStatusKind) {
+        const statusEl = document.getElementById("key-status");
+        if (statusEl) {
+          if (keyStatusKind === "rejected") {
+            statusEl.textContent = d.keyRejected;
+            statusEl.style.color = "#c96868";
+          } else if (keyStatusKind === "firewall") {
+            statusEl.textContent = d.firewallHit;
+            statusEl.style.color = "#c96868";
+          } else if (keyStatusKind === "accepted") {
+            statusEl.textContent = d.keyAccepted(user.login);
+            statusEl.style.color = "#9be6c3";
+          }
+        }
+      }
       break;
     case "ACT4_FINALE":
       renderFinaleCard();
@@ -2356,8 +2390,16 @@ if (portalBtn) {
   portalBtn.addEventListener("click", async (e) => {
     if (pendingCompletePromise) {
       e.preventDefault();
+      // Открываем окно СИНХРОННО до await (Safari не блокирует popup)
+      const targetUrl = portalBtn.getAttribute("href") || "/magic/portal";
+      const newTab = window.open("", "_blank");
+      if (newTab) newTab.opener = null;
       await pendingCompletePromise;
-      window.open(portalBtn.getAttribute("href") || "/magic/portal", "_blank", "noopener");
+      if (newTab && !newTab.closed) {
+        newTab.location.href = targetUrl;
+      } else {
+        window.location.href = targetUrl;
+      }
     }
   });
 }

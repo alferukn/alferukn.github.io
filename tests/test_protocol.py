@@ -95,6 +95,8 @@ class TestMagicRoutes(unittest.TestCase):
 
     def test_home_and_gate(self):
         self.assertEqual(self.client.get("/").status_code, 200)
+        r_home = self.client.get("/")
+        self.assertNotIn(b"md:col-span-2", r_home.data)
         r = self.client.get("/magic")
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"/auth/yandex", r.data)
@@ -140,6 +142,7 @@ class TestMagicRoutes(unittest.TestCase):
         r_open = self.client.get("/magic/portal")
         self.assertEqual(r_open.status_code, 200)
         self.assertIn(b"portal_scene.js", r_open.data)
+        self.assertIn(b"?v=", r_open.data)
 
         # Dev-обход ?portal=1 открывает портал сразу при DEV_MOCK_AUTH=1
         self.client.get("/auth/logout")

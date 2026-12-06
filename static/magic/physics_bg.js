@@ -33,6 +33,11 @@ export class PhysicsWorld {
   #lastFrame = performance.now();
   #accumulator = 0;
 
+  #getHeaderHeight() {
+    const el = document.querySelector(".magic-header");
+    return el ? el.offsetHeight : 56;
+  }
+
   constructor(canvas, debrisLayer, onCollision = null) {
     this.#canvas = canvas;
     this.#ctx = canvas.getContext("2d");
@@ -49,7 +54,7 @@ export class PhysicsWorld {
       this.#mouse.y = e.clientY;
       this.#mouse.active = true;
       if (this.#grab) {
-        const headerH = 58;
+        const headerH = this.#getHeaderHeight();
         const { item, ox, oy } = this.#grab;
         const halfW = item.w / 2 + 6;
         const halfH = item.h / 2 + 6;
@@ -159,7 +164,7 @@ export class PhysicsWorld {
     }
 
     const t = 100;
-    const headerH = 56;
+    const headerH = this.#getHeaderHeight();
     const opts = {
       isStatic: true,
       restitution: 0.12,
@@ -271,7 +276,7 @@ export class PhysicsWorld {
   }
 
   #getFirewallGeometry() {
-    const headerH = 56;
+    const headerH = this.#getHeaderHeight();
     const isDesktop = this.#w >= 860;
     const wave = (Math.sin(this.#firewall.phase) + 1) * 0.5;
     if (isDesktop) {
@@ -404,7 +409,7 @@ export class PhysicsWorld {
     M.Composite.add(this.#engine.world, body);
 
     // Push any pre-existing overlapping debris clear so nothing gets trapped inside
-    const headerH = 58;
+    const headerH = this.#getHeaderHeight();
     for (const item of this.#debris) {
       const b = item.body;
       const overlaps =
@@ -498,7 +503,11 @@ export class PhysicsWorld {
     const M = window.Matter;
     if (!M || !this.#engine) return null;
 
-    const headerH = 58;
+    // Удаляем id у клона и всех его потомков, чтобы в DOM не было дубликатов
+    htmlClone.removeAttribute("id");
+    htmlClone.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+
+    const headerH = this.#getHeaderHeight();
     const w = Math.max(22, rect.width);
     const h = Math.max(22, rect.height);
     let cx = Math.max(w / 2 + 8, Math.min(this.#w - w / 2 - 8, rect.left + w / 2));

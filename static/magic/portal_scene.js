@@ -122,6 +122,8 @@ function updateNumberOfCubes() {
   }
 
   cubes.forEach((c) => {
+    c.geometry.dispose();
+    c.material.dispose();
     world.remove(c);
   });
   cubes = [];
@@ -184,11 +186,11 @@ function render() {
 }
 
 function resize() {
-  const t = THREE;
   const width = window.innerWidth;
   const height = window.innerHeight;
 
-  camera = new t.OrthographicCamera(0, width, 0, height, -10000, 10000);
+  camera.right = width;
+  camera.bottom = height;
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
 }

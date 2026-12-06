@@ -63,10 +63,6 @@ const TRANSLATIONS = {
     proj1_title: "AI-пайплайн для Miminet",
     proj1_desc: "Выступаю в роли архитектора ПО. Сейчас идёт проектирование структуры ИИ-пайплайна для ускорения разработки улучшений для эмулятора компьютерных сетей.",
 
-    proj2_status: "Написание сценария",
-    proj2_title: "Визуальная новелла",
-    proj2_desc: "Долгосрочный совместный проект. В данный момент идёт глубокая проработка сценария.",
-
     contacts_heading: "04 // Контакты",
     contacts_title: "Открыт к проектам и общению",
     contacts_sub: "Код, обсуждение архитектуры, музыка или просто связь:",
@@ -121,10 +117,6 @@ const TRANSLATIONS = {
     proj1_status: "Architecture & Specs",
     proj1_title: "AI Pipeline for Miminet",
     proj1_desc: "Serving as the software architect. Currently designing an AI pipeline architecture to accelerate feature development for the Miminet computer network emulator.",
-
-    proj2_status: "Scripting Stage",
-    proj2_title: "Visual Novel",
-    proj2_desc: "Long-term collaborative project. Currently deep in script and narrative development.",
 
     contacts_heading: "04 // Contacts",
     contacts_title: "Open to Projects & Talks",

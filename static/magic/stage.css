@@ -70,9 +70,14 @@ body.magic-page::before {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1.75rem;
   overflow-y: auto;
+}
+
+.stage-main > .stage-card,
+.stage-main > .finale-card {
+  margin-block: auto;
 }
 
 .stage-main.mode-finale {
@@ -100,8 +105,18 @@ body.magic-page::before {
 }
 
 .stage-main.mode-stuck {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 2.25rem;
+}
+
+.stage-main.mode-stuck > .stage-card {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+.stage-main.mode-stuck > .stuck-dock {
+  margin-top: 0;
+  margin-bottom: auto;
 }
 
 .stage-main.mode-vault {
@@ -111,19 +126,32 @@ body.magic-page::before {
   gap: 1.5rem;
 }
 
+.stage-main.mode-vault > .stage-card {
+  margin-top: auto;
+  margin-bottom: 0;
+}
+
+.stage-main.mode-vault > .vault-dock {
+  margin-top: 0;
+  margin-bottom: auto;
+}
+
 @media (min-width: 860px) {
   .stage-main.mode-vault {
     justify-content: space-between;
     padding: 5.75rem 3.5rem 3.25rem;
+    margin-block: 0;
   }
 
   .stage-main.mode-vault .stage-card {
     align-self: flex-start;
     max-width: 28rem;
+    margin-block: 0;
   }
 
   .stage-main.mode-vault .vault-dock {
     align-self: flex-end;
+    margin-block: 0;
   }
 }
 
@@ -204,6 +232,17 @@ body.magic-page::before {
   opacity: 0.75;
   padding-left: 0.35rem;
   border-left: 1px solid rgba(212, 220, 215, 0.15);
+}
+
+@media (max-width: 639px) {
+  .user-badge-pill .badge-tag {
+    display: none;
+  }
+  .hud-pill {
+    padding: 0.24rem 0.42rem;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+  }
 }
 
 .user-badge-pill.is-key-ready {

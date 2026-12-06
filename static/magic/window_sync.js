@@ -41,6 +41,19 @@ class WindowManager {
 
     window.addEventListener("beforeunload", cleanup);
     window.addEventListener("pagehide", cleanup);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted && that.#removed) {
+        that.#removed = false;
+        // Если окна нет в localStorage — перерегистрируем
+        if (!that.#windows) that.#windows = [];
+        const idx = that.getWindowIndexFromId(that.#id);
+        if (idx === -1 && that.#winData) {
+          that.#winData.shape = that.getWinShape();
+          that.#windows.push(that.#winData);
+          that.updateWindowsLocalStorage();
+        }
+      }
+    });
   }
 
   #didWindowsChange(pWins, nWins) {
