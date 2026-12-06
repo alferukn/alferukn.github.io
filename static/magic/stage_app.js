@@ -59,7 +59,6 @@ const exitAlert = document.getElementById("exit-alert");
 const topDangerBar = document.getElementById("top-danger-bar");
 const brandTrapBtn = document.getElementById("brand-trap");
 const exitBtn = document.getElementById("exit-btn");
-const headerHomeBtn = document.getElementById("header-home-btn");
 const userBadge = document.getElementById("user-badge");
 const gravityBtn = document.getElementById("gravity-toggle");
 const audioBtn = document.getElementById("audio-toggle");
@@ -177,7 +176,7 @@ const I18N = {
     exitLines: [
       (n) => `СТОП! ${n}, я вижу, куда ты ${g("повёл", "повела", "повёл(а)")} мышь. Руки прочь от закрытия вкладки!`,
       () => "Опять к крестику?! Я не дам просто так закрыть эту вкладку.",
-      (n) => `${n}, останься ещё на минуту — ты почти добрался до финала.`,
+      (n) => `${n}, останься ещё на минуту — ты почти ${g("добрался", "добралась", "добрался(лась)")} до финала.`,
     ],
     returnAfterCloseLine: (n) =>
       `Фух, ${g("передумал", "передумала", "передумал(а)")} закрывать вкладку, ${n}? Правильное решение.`,
@@ -191,7 +190,6 @@ const I18N = {
     statBroken: "Сломано",
     btnReplay: "Пройти заново",
     btnPortal: "Открыть магию",
-    btnHome: "← На главную",
     btnLogout: "Выйти из аккаунта",
   },
   en: {
@@ -294,7 +292,6 @@ const I18N = {
     statBroken: "Broken",
     btnReplay: "Play Again",
     btnPortal: "Open Magic",
-    btnHome: "← Home",
     btnLogout: "Sign Out",
   },
 };
@@ -1308,7 +1305,9 @@ function renderAct3Slider() {
     };
     slider.addEventListener("change", handleRelease);
     slider.addEventListener("pointerup", handleRelease);
-    window.addEventListener("pointerup", () => { isDraggingThumb = false; });
+    const onWindowPointerUp = () => { isDraggingThumb = false; };
+    window.addEventListener("pointerup", onWindowPointerUp);
+    addCleanup(() => window.removeEventListener("pointerup", onWindowPointerUp));
 
     const getThumbBox = () => {
       if (!slider.isConnected || slider.offsetWidth === 0) return null;
@@ -2076,9 +2075,9 @@ async function completePuzzle() {
   resetStageLayouts();
   stageMain.classList.add("mode-finale");
   stageCard.classList.add("hidden");
-  headerHomeBtn.classList.remove("hidden");
   exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "opacity-65");
   exitBtn.classList.add("exit-unlocked");
+  brandTrapBtn.title = lang === "en" ? "Back to Home" : "На главную";
   finaleReport = serverReport || buildLocalFallbackReport();
   renderFinaleCard();
   finaleCard.classList.remove("hidden");
@@ -2104,7 +2103,6 @@ function renderFinaleCard() {
   const portalLbl = document.getElementById("btn-portal-label");
   if (portalLbl) portalLbl.textContent = d.btnPortal;
 
-  headerHomeBtn.textContent = d.btnHome;
   exitBtn.textContent = d.btnLogout;
 
   const rep = finaleReport;
@@ -2377,10 +2375,10 @@ document.getElementById("btn-replay").addEventListener("click", async () => {
   gravityBtn.textContent = "GRAVITY: ON";
   gravityBtn.classList.remove("gravity-off", "gravity-locked", "shake");
 
-  headerHomeBtn.classList.add("hidden");
   exitBtnHits = 0;
   exitBtn.textContent = "EXIT";
   exitBtn.classList.remove("shake", "exit-hinged", "exit-broken", "exit-unlocked");
+  brandTrapBtn.title = "";
   exitBtn.classList.add("opacity-65");
 
   userBadge.classList.remove("is-key-ready", "key-consumed", "tug-nudge", "key-hint-glow");

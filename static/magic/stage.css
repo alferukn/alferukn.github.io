@@ -77,6 +77,11 @@ body.magic-page::before {
 
 .stage-main.mode-finale {
   z-index: 32;
+  pointer-events: none;
+}
+
+.stage-main.mode-finale .finale-card {
+  pointer-events: auto;
 }
 
 .stage-card {

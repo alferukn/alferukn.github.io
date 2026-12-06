@@ -108,7 +108,8 @@ class TestMagicRoutes(unittest.TestCase):
         r = self.client.get("/auth/dev-login?sex=female", follow_redirects=True)
         self.assertEqual(r.status_code, 200)
         self.assertIn(b"matter-js", r.data)
-        self.assertIn(b"header-home-btn", r.data)
+        self.assertNotIn(b"header-home-btn", r.data)
+        self.assertIn(b"brand-trap", r.data)
 
         init_r = self.client.get("/api/magic/init")
         self.assertEqual(init_r.status_code, 200)
