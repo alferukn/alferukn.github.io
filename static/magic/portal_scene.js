@@ -25,23 +25,9 @@ function getTime() {
 const lang = localStorage.getItem("site_lang") === "en" ? "en" : "ru";
 const nodesCountEl = document.getElementById("portal-nodes-count");
 const spawnLabel = document.getElementById("btn-spawn-label");
-const clearBtn = document.getElementById("btn-clear-windows");
 
 if (spawnLabel) {
   spawnLabel.textContent = lang === "en" ? "+ New Tab" : "+ Новая вкладка";
-}
-if (clearBtn) {
-  clearBtn.textContent = lang === "en" ? "Reset" : "Сбросить";
-  clearBtn.addEventListener("click", () => {
-    localStorage.removeItem("windows");
-    localStorage.removeItem("count");
-    window.location.reload();
-  });
-}
-
-if (new URLSearchParams(window.location.search).get("clear")) {
-  localStorage.removeItem("windows");
-  localStorage.removeItem("count");
 }
 
 let retryCount = 0;

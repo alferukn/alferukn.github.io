@@ -17,6 +17,7 @@ body.portal-page::before {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   z-index: 1;
   display: block;
 }
@@ -51,22 +52,4 @@ body.portal-page::before {
   padding: 0.5rem 0.65rem;
   border: 1px solid rgba(212, 220, 215, 0.22);
   background: rgba(7, 10, 9, 0.82);
-}
-
-.portal-pill {
-  border: 1px solid rgba(212, 220, 215, 0.2);
-  background: rgba(9, 12, 11, 0.88);
-  color: rgba(212, 220, 215, 0.82);
-  padding: 0.36rem 0.62rem;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.portal-pill:hover {
-  border-color: #8fa399;
-  color: #ffffff;
 }

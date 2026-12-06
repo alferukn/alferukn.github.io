@@ -1,12 +1,17 @@
-// Exact WindowManager from multipleWindow3dScene (+ Safari pagehide & index guards)
+// WindowManager с авто-очисткой зависших окон (heartbeat + TTL)
+const HEARTBEAT_MS = 1000;
+const STALE_TTL_MS = 4500;
+
 class WindowManager {
-  #windows;
-  #count;
+  #windows = [];
+  #count = 0;
   #id;
   #winData;
   #winShapeChangeCallback;
   #winChangeCallback;
   #removed = false;
+  #lastHeartbeat = 0;
+  #heartbeatTimer = null;
 
   constructor() {
     const that = this;
@@ -31,34 +36,70 @@ class WindowManager {
     const cleanup = () => {
       if (that.#removed) return;
       that.#removed = true;
-      if (!Array.isArray(that.#windows)) return;
-      const index = that.getWindowIndexFromId(that.#id);
-      if (index !== -1) {
-        that.#windows.splice(index, 1);
-        that.updateWindowsLocalStorage();
+      that.#stopHeartbeat();
+
+      const now = Date.now();
+      const fresh = that.#pruneStale(that.#readWindowsFromStorage(), now).filter(
+        (w) => w.id != that.#id
+      );
+      that.#windows = fresh;
+      localStorage.setItem("windows", JSON.stringify(fresh));
+      if (fresh.length === 0) {
+        localStorage.setItem("count", "0");
       }
     };
 
     window.addEventListener("beforeunload", cleanup);
     window.addEventListener("pagehide", cleanup);
+
     window.addEventListener("pageshow", (event) => {
       if (event.persisted && that.#removed) {
         that.#removed = false;
-        // Перечитываем актуальные данные из localStorage
-        try {
-          that.#windows = JSON.parse(localStorage.getItem("windows")) || [];
-        } catch {
-          that.#windows = [];
-        }
-        const idx = that.getWindowIndexFromId(that.#id);
-        if (idx === -1 && that.#winData) {
-          that.#winData.shape = that.getWinShape();
-          that.#windows.push(that.#winData);
-          that.updateWindowsLocalStorage();
-        }
-        that.#winChangeCallback?.();
+        that.#syncToStorage(true);
+        that.#startHeartbeat();
       }
     });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !that.#removed && that.#winData) {
+        that.#syncToStorage(true);
+      }
+    });
+  }
+
+  #readWindowsFromStorage() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem("windows"));
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  #pruneStale(list, now) {
+    return list.filter(
+      (w) =>
+        w &&
+        w.id != null &&
+        typeof w.lastSeen === "number" &&
+        now - w.lastSeen <= STALE_TTL_MS
+    );
+  }
+
+  #startHeartbeat() {
+    this.#stopHeartbeat();
+    this.#heartbeatTimer = setInterval(() => {
+      if (!this.#removed && this.#winData) {
+        this.#syncToStorage(false);
+      }
+    }, HEARTBEAT_MS);
+  }
+
+  #stopHeartbeat() {
+    if (this.#heartbeatTimer !== null) {
+      clearInterval(this.#heartbeatTimer);
+      this.#heartbeatTimer = null;
+    }
   }
 
   #didWindowsChange(pWins, nWins) {
@@ -71,22 +112,71 @@ class WindowManager {
     return false;
   }
 
-  init(metaData) {
-    try {
-      this.#windows = JSON.parse(localStorage.getItem("windows")) || [];
-    } catch {
-      this.#windows = [];
+  #syncToStorage(forceShapeUpdate = false) {
+    if (!this.#winData || this.#removed) return;
+
+    const now = Date.now();
+    const winShape = this.getWinShape();
+    const shapeChanged =
+      winShape.x !== this.#winData.shape.x ||
+      winShape.y !== this.#winData.shape.y ||
+      winShape.w !== this.#winData.shape.w ||
+      winShape.h !== this.#winData.shape.h;
+
+    if (shapeChanged) {
+      this.#winData.shape = winShape;
+      if (this.#winShapeChangeCallback) this.#winShapeChangeCallback();
     }
-    this.#count = Number(localStorage.getItem("count")) || 0;
+
+    const raw = this.#readWindowsFromStorage();
+    const pruned = this.#pruneStale(raw, now);
+    const hadStale = pruned.length !== raw.length;
+    const idx = pruned.findIndex((w) => w.id == this.#id);
+
+    const needsWrite =
+      forceShapeUpdate ||
+      shapeChanged ||
+      hadStale ||
+      idx === -1 ||
+      now - this.#lastHeartbeat >= HEARTBEAT_MS;
+
+    if (!needsWrite) return;
+
+    this.#lastHeartbeat = now;
+    this.#winData.lastSeen = now;
+
+    if (idx !== -1) {
+      pruned[idx] = { ...this.#winData };
+    } else {
+      pruned.push({ ...this.#winData });
+    }
+
+    const listChanged = this.#didWindowsChange(this.#windows || [], pruned);
+    this.#windows = pruned;
+    this.updateWindowsLocalStorage();
+
+    if (listChanged && this.#winChangeCallback) {
+      this.#winChangeCallback();
+    }
+  }
+
+  init(metaData) {
+    const now = Date.now();
+    const active = this.#pruneStale(this.#readWindowsFromStorage(), now);
+
+    this.#count = active.length === 0 ? 0 : Number(localStorage.getItem("count")) || 0;
     this.#count++;
 
     this.#id = this.#count;
+    this.#lastHeartbeat = now;
     const shape = this.getWinShape();
-    this.#winData = { id: this.#id, shape, metaData };
-    this.#windows.push(this.#winData);
+    this.#winData = { id: this.#id, shape, metaData, lastSeen: now };
+    active.push({ ...this.#winData });
 
+    this.#windows = active;
     localStorage.setItem("count", String(this.#count));
     this.updateWindowsLocalStorage();
+    this.#startHeartbeat();
   }
 
   getWinShape() {
@@ -111,22 +201,7 @@ class WindowManager {
   }
 
   update() {
-    const winShape = this.getWinShape();
-
-    if (
-      winShape.x !== this.#winData.shape.x ||
-      winShape.y !== this.#winData.shape.y ||
-      winShape.w !== this.#winData.shape.w ||
-      winShape.h !== this.#winData.shape.h
-    ) {
-      this.#winData.shape = winShape;
-      const index = this.getWindowIndexFromId(this.#id);
-      if (index !== -1) {
-        this.#windows[index].shape = winShape;
-      }
-      if (this.#winShapeChangeCallback) this.#winShapeChangeCallback();
-      this.updateWindowsLocalStorage();
-    }
+    this.#syncToStorage(false);
   }
 
   setWinShapeChangeCallback(callback) {
